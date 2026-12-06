@@ -1,7 +1,7 @@
 /* ---------- base ---------- */
 html, body { margin: 0; height: 100%; background: #17171c; overscroll-behavior: none; }
 body { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
-#app { height: 100%; display: flex; justify-content: center; }
+#app { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; display: flex; justify-content: center; }
 button, input, select, textarea { font-family: inherit; }
 
 /* ---------- app ---------- */
@@ -114,3 +114,9 @@ input[type=range].sl:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rg
 .sl2:focus-visible{outline:none}.sl2:focus-visible .slKnob{box-shadow:0 0 0 3px rgba(49,130,246,.6)}
 .pill{transition:transform .2s cubic-bezier(.3,1.4,.5,1),background-color .25s ease}
 button:active .pill{transform:scale(.94)}
+
+/* ---------- sheets ---------- */
+[role=dialog] button,[role=dialog] input,[role=dialog] select,[role=dialog] textarea{flex-shrink:0}
+.dateIn::-webkit-date-and-time-value{text-align:left;min-height:48px;line-height:48px}
+.dateIn::-webkit-calendar-picker-indicator{opacity:0}
+.dateIn::-webkit-datetime-edit{padding:0}

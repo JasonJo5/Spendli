@@ -272,7 +272,7 @@ class Spendly extends Screen {
     if (v !== d.v) {
       d.v = v;
       var lbls = document.querySelectorAll('[data-bfmt]');
-      for (var i = 0; i < lbls.length; i++) lbls[i].textContent = this.won(v);
+      for (var i = 0; i < lbls.length; i++) if (lbls[i].firstChild) lbls[i].firstChild.nodeValue = this.won(v);
     }
   }
   animClose(extra) {
@@ -378,10 +378,10 @@ class Spendly extends Screen {
     var JOBS = [['student', 'Student', '학생', 'Pelajar / Mahasiswa', '学生'], ['employee', 'Employee', '직장인', 'Karyawan', '上班族'], ['freelance', 'Freelancer', '프리랜서', 'Pekerja lepas', '自由职业'],
       ['owner', 'Business owner', '자영업자', 'Pemilik usaha', '个体经营'], ['dev', 'Developer', '개발자', 'Developer', '开发者'], ['public', 'Public servant', '공무원', 'PNS', '公务员'], ['other', 'Other', '기타', 'Lainnya', '其他'], ['none', 'Prefer not to say', '밝히지 않음', 'Tidak ingin menyebutkan', '不愿透露']];
     var PL = [
-      { photo: 'Change photo', avatar: 'Avatar', birth: 'Birth date', country: 'Country', gender: 'Gender', job: 'Profession', age: '# y/o' },
-      { photo: '사진 변경', avatar: '아바타', birth: '생년월일', country: '국가', gender: '성별', job: '직업', age: '만 #세' },
-      { photo: 'Ganti foto', avatar: 'Avatar', birth: 'Tanggal lahir', country: 'Negara', gender: 'Jenis kelamin', job: 'Pekerjaan', age: '# th' },
-      { photo: '更换照片', avatar: '头像', birth: '出生日期', country: '国家', gender: '性别', job: '职业', age: '# 岁' }][li];
+      { photo: 'Change photo', avatar: 'Avatar', birth: 'Birth date', country: 'Country', gender: 'Gender', job: 'Profession', age: '# y/o', birthPh: 'Select your birth date' },
+      { photo: '사진 변경', avatar: '아바타', birth: '생년월일', country: '국가', gender: '성별', job: '직업', age: '만 #세', birthPh: '생년월일을 선택하세요' },
+      { photo: 'Ganti foto', avatar: 'Avatar', birth: 'Tanggal lahir', country: 'Negara', gender: 'Jenis kelamin', job: 'Pekerjaan', age: '# th', birthPh: 'Pilih tanggal lahir' },
+      { photo: '更换照片', avatar: '头像', birth: '出生日期', country: '国家', gender: '性别', job: '职业', age: '# 岁', birthPh: '选择出生日期' }][li];
     var cats = this.cats().map(function (c) { return Object.assign({}, c, { label: c.n[li], sub: li === 1 ? c.n[0] : c.n[1] }); }), cmap = {};
     cats.forEach(function (c) { cmap[c.id] = c; });
     var ini = function (c) { return c.n[0].charAt(0); };
@@ -697,7 +697,7 @@ class Spendly extends Screen {
         };
         rd.readAsDataURL(f);
       },
-      pL: PL, pBirth: st.pBirth,
+      todayIso: this.today(), pL: PL, pBirth: st.pBirth, pBirthEmpty: !st.pBirth, pBirthColor: st.pBirth ? '#ececef' : 'transparent',
       onPBirth: function (ev) { self.setState({ pBirth: ev.target.value }); },
       onPCountry: function (ev) { self.setState({ pCountry: ev.target.value }); },
       onPJob: function (ev) { self.setState({ pJob: ev.target.value }); },

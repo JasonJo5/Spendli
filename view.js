@@ -44,7 +44,7 @@
       var name = a.name;
       if (name.indexOf('hint-') === 0) continue;
       var val = fill(a.value, scope);
-      if (name === 'onchange' && (tag === 'textarea' || (tag === 'input' && TEXT_INPUTS[el.getAttribute('type') || 'text']))) name = 'oninput';
+      if (name === 'onchange' && (tag === 'textarea' || (tag === 'input' && TEXT_INPUTS[fill(el.getAttribute('type') || 'text', scope)]))) name = 'oninput';
       if (name === 'class') name = 'className';
       if (name === 'for') name = 'htmlFor';
       if (name.indexOf('on') === 0 && typeof val !== 'function') continue;
