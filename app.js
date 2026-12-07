@@ -952,6 +952,10 @@ document.documentElement.classList.add(standalone ? 'app-mode' : 'web-mode');
 function fitScreen() {
   var app = document.getElementById('app');
   app.style.height = window.innerHeight + 'px';
+  // older Home Screen installs draw under the status bar, so leave room for it
+  var underBar = standalone && window.innerHeight >= screen.height - 2;
+  var bar = underBar ? (screen.height >= 852 ? 59 : 47) : 0;
+  document.documentElement.style.setProperty('--bar', bar + 'px');
 }
 fitScreen();
 window.addEventListener('resize', fitScreen);
