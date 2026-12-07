@@ -945,6 +945,17 @@ class Spendly extends Screen {
 
 
 // ---------- start ----------
+// iPhone: fit the app to the real screen (home-screen app) or the visible area (Safari)
+function fitScreen() {
+  var app = document.getElementById('app');
+  var standalone = navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+  var h = standalone ? Math.max(window.innerHeight, screen.height) : window.innerHeight;
+  app.style.height = h + 'px';
+}
+fitScreen();
+window.addEventListener('resize', fitScreen);
+window.addEventListener('orientationchange', function () { setTimeout(fitScreen, 300); });
+
 preact.render(preact.h(Spendly, {}), document.getElementById('app'));
 
 if ('serviceWorker' in navigator) {
