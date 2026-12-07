@@ -1,5 +1,5 @@
 /* ---------- base ---------- */
-:root { --top: max(62px, calc(env(safe-area-inset-top) + 22px)); }
+:root { --top: calc(env(safe-area-inset-top) + 20px); }
 .statusbar { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #17171c; z-index: 50; pointer-events: none; }
 .statusbar::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 18px; background: linear-gradient(#17171c, rgba(23, 23, 28, 0)); }
 html, body { margin: 0; background: #17171c; overflow: hidden; overscroll-behavior: none; }

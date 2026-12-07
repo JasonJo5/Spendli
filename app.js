@@ -945,12 +945,10 @@ class Spendly extends Screen {
 
 
 // ---------- start ----------
-// iPhone: fit the app to the real screen (home-screen app) or the visible area (Safari)
+// fit the app to the visible screen
 function fitScreen() {
   var app = document.getElementById('app');
-  var standalone = navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
-  var h = standalone ? Math.max(window.innerHeight, screen.height) : window.innerHeight;
-  app.style.height = h + 'px';
+  app.style.height = window.innerHeight + 'px';
 }
 fitScreen();
 window.addEventListener('resize', fitScreen);
