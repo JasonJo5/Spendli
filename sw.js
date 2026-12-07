@@ -1,7 +1,7 @@
 // ---------- offline cache ----------
 // Network first, so a new deploy shows up right away. Falls back to cache when offline.
 
-var CACHE = 'spendly-v2';
+var CACHE = 'spendly-v3';
 var FILES = ['./', 'index.html', 'style.css', 'preact.min.js', 'view.js', 'cloud.js', 'app.js', 'manifest.webmanifest', 'icon-192.png'];
 
 self.addEventListener('install', function (e) {
@@ -14,7 +14,8 @@ self.addEventListener('activate', function (e) {
 });
 
 self.addEventListener('fetch', function (e) {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  var url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.indexOf('/api/') >= 0) return;
   e.respondWith(
     fetch(e.request).then(function (res) {
       var copy = res.clone();

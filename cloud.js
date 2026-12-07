@@ -1,25 +1,24 @@
-// ---------- firebase ----------
-// Login with Firebase Auth, data saved in Firestore (users/{uid}). Free Spark plan.
+// ---------- login + API ----------
+// Login uses Firebase Auth. All data goes through the Python API on Cloud Run (main.py).
 
 var firebaseConfig = {
   apiKey: 'AIzaSyDGjIzRauIc_yFS5bI5KT7dcKJmrNApW-o',
   authDomain: 'spendly-d801e.firebaseapp.com',
   projectId: 'spendly-d801e',
-  storageBucket: 'spendly-d801e.firebasestorage.app',
-  messagingSenderId: '580022931060',
   appId: '1:580022931060:web:c445146821456f85e50b21'
 };
+
+var RUN_URL = 'https://spendly-580022931060.asia-northeast3.run.app';
+var API = /\.run\.app$/.test(location.hostname) || location.port === '8080' ? '' : RUN_URL;
 
 var Cloud = {
   ready: false,
   user: null,
-  stop: null,
 
   start: function (onUser) {
     if (typeof firebase === 'undefined') return false;
     firebase.initializeApp(firebaseConfig);
     this.auth = firebase.auth();
-    this.db = firebase.firestore();
     this.ready = true;
     var self = this;
     this.auth.onAuthStateChanged(function (user) {
@@ -31,49 +30,37 @@ var Cloud = {
 
   signUp: function (email, pw) { return this.auth.createUserWithEmailAndPassword(email, pw); },
   logIn: function (email, pw) { return this.auth.signInWithEmailAndPassword(email, pw); },
-  logOut: function () { this.unwatch(); return this.ready ? this.auth.signOut() : Promise.resolve(); },
+  logOut: function () { return this.ready ? this.auth.signOut() : Promise.resolve(); },
 
-  doc: function () { return this.db.collection('users').doc(this.user.uid); },
-
-  save: function (data) {
-    if (!this.user) return Promise.resolve();
-    return this.doc().set(data);
-  },
-
-  watch: function (onData) {
-    this.unwatch();
-    this.stop = this.doc().onSnapshot(function (snap) {
-      if (snap.metadata.hasPendingWrites) return;
-      onData(snap.exists ? snap.data() : null);
-    }, function () {});
-  },
-
-  unwatch: function () {
-    if (this.stop) this.stop();
-    if (this.stopInbox) this.stopInbox();
-    this.stop = null;
-    this.stopInbox = null;
-  },
-
-  // expenses sent by an iPhone Shortcut land in users/{uid}/inbox
-  watchInbox: function (onItem) {
-    if (this.stopInbox) this.stopInbox();
-    this.stopInbox = this.doc().collection('inbox').onSnapshot(function (snap) {
-      snap.docChanges().forEach(function (ch) {
-        if (ch.type === 'added') onItem(ch.doc.id, ch.doc.data(), ch.doc.ref);
+  // every API call sends the Firebase login token
+  call: function (method, path, payload, raw) {
+    if (!this.user) return Promise.reject(new Error('Please log in.'));
+    return this.user.getIdToken().then(function (token) {
+      var opts = { method: method, headers: { Authorization: 'Bearer ' + token } };
+      if (payload) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(payload);
+      }
+      return fetch(API + path, opts);
+    }).then(function (res) {
+      if (res.ok) return raw ? res.blob() : res.json();
+      return res.json().catch(function () { return {}; }).then(function (j) {
+        throw new Error(j.error || 'Server error (' + res.status + ').');
       });
-    }, function () {});
+    });
   },
 
-  inboxUrl: function () {
-    return 'https://firestore.googleapis.com/v1/projects/' + firebaseConfig.projectId + '/databases/(default)/documents/users/' + this.user.uid + '/inbox?key=' + firebaseConfig.apiKey;
-  },
+  load: function () { return this.call('GET', '/api/data'); },
+  save: function (data, since) { return this.call('PUT', '/api/data', { data: data, since: since || 0 }); },
+  parse: function (text) { return this.call('POST', '/api/parse', { text: text }); },
+  csv: function (month) { return this.call('GET', '/api/export?month=' + month, null, true); },
 
   removeAccount: function () {
-    var user = this.user, ref = this.doc();
-    this.unwatch();
-    return ref.delete().then(function () { return user.delete(); });
+    var user = this.user;
+    return this.call('DELETE', '/api/data').then(function () { return user.delete(); });
   },
+
+  shortcutUrl: function () { return (API || location.origin) + '/api/shortcut'; },
 
   errorText: function (err) {
     var code = (err && err.code) || '';
@@ -84,6 +71,6 @@ var Cloud = {
     if (code.indexOf('too-many-requests') >= 0) return 'Too many tries. Wait a minute and try again.';
     if (code.indexOf('network') >= 0) return 'No internet connection.';
     if (code.indexOf('operation-not-allowed') >= 0) return 'Email login is not turned on in Firebase yet.';
-    return 'Something went wrong. Try again.';
+    return (err && err.message) || 'Something went wrong. Try again.';
   }
 };

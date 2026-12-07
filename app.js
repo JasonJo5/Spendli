@@ -9,14 +9,6 @@ function loadData() {
   try { return JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { return null; }
 }
 
-function newKey() {
-  var abc = 'abcdefghijkmnpqrstuvwxyz23456789', out = '';
-  var bytes = new Uint8Array(24);
-  crypto.getRandomValues(bytes);
-  for (var i = 0; i < bytes.length; i++) out += abc[bytes[i] % abc.length];
-  return out;
-}
-
 function readLink() {
   var q = new URLSearchParams(location.search);
   if (!q.has('add') && !q.has('text')) return null;
@@ -70,11 +62,27 @@ class Spendly extends Screen {
       if (!Cloud.user || !self._synced || !st.loggedIn) return;
       var cloudData = Object.assign({}, keep);
       delete cloudData.loggedIn;
+      delete cloudData.shortcutKey;
       var json = JSON.stringify(cloudData);
       if (json === self._lastCloud) return;
       self._lastCloud = json;
-      Cloud.save(cloudData);
+      Cloud.save(cloudData, self._since).then(function (r) {
+        self._since = r.syncedAt;
+        // the server may add expenses a Shortcut sent meanwhile
+        if (r.data.expenses.length !== self.state.expenses.length) self.setState({ expenses: r.data.expenses });
+      }, function (err) {
+        self._lastCloud = null;
+        self.showToast('Not saved: ' + Cloud.errorText(err));
+      });
     }, 500);
+  }
+  // fresh data from the API (on open, and when the app comes back to the front)
+  syncNow() {
+    var self = this;
+    if (!Cloud.user) return;
+    Cloud.load().then(function (r) { self.applyRemote(r.data, r.syncedAt); }, function (err) {
+      self.showToast('Offline: ' + Cloud.errorText(err));
+    });
   }
   copyText(text, msg) {
     if (!text) return this.showToast('Log in first');
@@ -83,7 +91,11 @@ class Spendly extends Screen {
   }
   // CSV of the month shown
   exportCsv() {
-    var self = this, ym = this.state.month;
+    var self = this, ym = this.state.month, name = 'spendly-' + ym + '.csv';
+    if (Cloud.user) {
+      Cloud.csv(ym).then(function (blob) { self.shareFile(blob, name); }, function (err) { self.showToast(Cloud.errorText(err)); });
+      return;
+    }
     var rows = this.state.expenses.filter(function (e) { return e.date.slice(0, 7) === ym; })
       .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     var esc = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -91,8 +103,9 @@ class Spendly extends Screen {
       var c = self.cats().filter(function (x) { return x.id === e.cat; })[0];
       return [e.date, c ? c.label : e.cat, e.note, e.amount, e.via || ''].map(esc).join(',');
     }));
-    var name = 'spendly-' + ym + '.csv';
-    var blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv' });
+    this.shareFile(new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv' }), name);
+  }
+  shareFile(blob, name) {
     var file = typeof File !== 'undefined' ? new File([blob], name, { type: 'text/csv' }) : null;
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({ files: [file], title: name }).catch(function () {});
@@ -104,40 +117,26 @@ class Spendly extends Screen {
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     }
-    this.showToast(name + ' · ' + rows.length + ' rows');
+    this.showToast(name + ' ✓');
   }
-  // data from Firestore (first load, or a change from another device)
-  applyRemote(data) {
-    var st = this.state;
+  applyRemote(data, syncedAt) {
+    var st = this.state, before = st.expenses.length;
     this._synced = true;
-    if (!data) {
+    this._since = syncedAt || 0;
+    if (!data || !data.expenses) {
       if (st.loggedIn) this.onSave();
+      if (data && data.shortcutKey) this.setState({ shortcutKey: data.shortcutKey });
     } else {
-      this._lastCloud = JSON.stringify(data);
       var patch = Object.assign({}, data);
       if (!(st.ob && st.obStep >= 3)) Object.assign(patch, { loggedIn: true, ob: false });
+      var mine = Object.assign({}, data);
+      delete mine.shortcutKey;
+      this._lastCloud = JSON.stringify(mine);
       this.setState(patch);
-    }
-    if (!this.state.shortcutKey) this.setState({ shortcutKey: newKey() });
-    if (!this._inboxOn) {
-      this._inboxOn = true;
-      var self = this;
-      Cloud.watchInbox(function (id, d, ref) { self.fromShortcut(id, d, ref); });
+      var added = data.expenses.length - before;
+      if (before && added > 0) this.showToast(added === 1 ? '1 expense added from Shortcut' : added + ' expenses added from Shortcut');
     }
     this.runPending();
-  }
-  // an expense the Shortcut saved while the app was closed
-  fromShortcut(id, d, ref) {
-    if (!this.state.expenses.some(function (e) { return e.ref === id; })) {
-      var want = String(d.cat || '').trim().toLowerCase();
-      var cat = this.cats().filter(function (c) { return c.id === want || String(c.label).toLowerCase() === want; })[0] || this.cats()[0];
-      var amount = Math.round(+d.amount);
-      if (amount > 0) {
-        var date = typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? d.date : this.today();
-        this.addExpense({ amount: amount, cat: cat.id, date: date, note: String(d.note || cat.label).slice(0, 40), src: 'manual', via: 'Added by Shortcut', ref: id }, (d.note || cat.label) + ' · ' + this.won(amount) + ' ✓');
-      }
-    }
-    setTimeout(function () { ref.delete().catch(function () {}); }, 2000);
   }
   // link from an iPhone Shortcut: ?add, ?add=12500&cat=food&note=Lunch, ?text=card message
   runPending() {
@@ -269,20 +268,20 @@ class Spendly extends Screen {
     return { lbg: c.color, lfg: '#FFFFFF', lt: '', lfs: 14, icon: true, i1: c.i1, i2: c.i2 };
   }
   shortcutDefs() {
-    var url = 'https://jasonjo5.github.io/Spendly/';
+    var post = '“Get Contents of URL”: paste the Shortcut URL from Settings, Method POST, Request Body JSON';
     return [
-      { id: 'card', icon: '✉', color: '#4D9BFF', title: 'Auto-log card messages', short: 'Logs every card approval text', what: 'When your card company texts you a payment, Spendly opens with it already read.', trigger: 'Automation · Message', endpoint: '?text=',
-        steps: ['Shortcuts → Automation → New Automation → Message.', 'Message contains “승인”, Sender: your card company. Choose Run Immediately.', 'Add “URL Encode” with Shortcut Input.', 'Add “Open URLs”: ' + url + '?text=URL Encoded Text.'], note: 'Opens Spendly in Safari. Check it and tap Add.' },
-      { id: 'wallet', icon: '◈', color: '#a78bfa', title: 'Apple Pay payments', short: 'Logs taps from Apple Wallet', what: 'Every time you pay with a card in Apple Wallet, the amount and shop go to Spendly.', trigger: 'Automation · Transaction', endpoint: '?add=&note=',
-        steps: ['Shortcuts → Automation → New Automation → Transaction.', 'Pick your card in Wallet, choose Run Immediately.', 'Add “Open URLs”: ' + url + '?add=Amount&note=Merchant.'], note: 'Needs iOS 17+ and a card in Apple Wallet.' },
-      { id: 'siri', icon: '◉', color: '#4D9BFF', title: '“Hey Siri, Spendly”', short: 'Say the amount, it’s logged', what: 'Say “Hey Siri, Spendly”, say the amount, and it is saved.', trigger: 'Siri · voice', endpoint: '?add=',
-        steps: ['Create a shortcut named “Spendly”.', 'Add “Ask for Input”, type Number, prompt “How much?”.', 'Add “Open URLs”: ' + url + '?add=Provided Input.'], note: '' },
-      { id: 'backtap', icon: '⟲', color: '#3cc9b9', title: 'Back Tap quick add', short: 'Double-tap the back of your iPhone', what: 'Double-tap the back of the phone and Spendly opens on the number pad. Type, pick a category, done.', trigger: 'Back Tap / Action Button', endpoint: '?add',
-        steps: ['New shortcut “Quick add”. Add “Ask for Input”: Number, prompt “How much?”.', 'Add “Text” and paste the Shortcut text from Settings. Replace AMOUNT with Provided Input.', 'Add “Get Contents of URL”: paste the Shortcut URL, Method POST, Request Body File → Text, header Content-Type = application/json.', 'Add “Show Notification”: Saved to Spendly.', 'Settings → Accessibility → Touch → Back Tap → Double Tap → Quick add.'], note: 'Runs without opening Safari. It shows up in Spendly next time you open it.' },
-      { id: 'receipt', icon: '▤', color: '#f7c948', title: 'Receipt photo', short: 'Share a receipt photo to log it', what: 'Share a photo of a receipt. The iPhone reads the text and Spendly finds the total.', trigger: 'Share Sheet · Images', endpoint: '?text=',
-        steps: ['Create a shortcut that receives Images from the Share Sheet.', 'Add “Extract Text from Image”, then “URL Encode”.', 'Add “Open URLs”: ' + url + '?text=URL Encoded Text.', 'In Photos, tap Share → your shortcut.'], note: '' },
-      { id: 'reminder', icon: '☾', color: '#3dbe8b', title: '9 pm check-in', short: 'A nightly reminder to log', what: 'At 9 pm you get a reminder. Tap it and Spendly opens on the number pad.', trigger: 'Automation · Time of Day', endpoint: '?add',
-        steps: ['Shortcuts → Automation → Time of Day → 21:00, Daily, Run Immediately.', 'Add “Show Notification”: Anything to log today?', 'Add “Open URLs”: ' + url + '?add'], note: '' }
+      { id: 'card', icon: '✉', color: '#4D9BFF', title: 'Auto-log card messages', short: 'Logs every card approval text', what: 'When your card company texts you a payment, Spendly reads the message and logs it. Nothing opens.', trigger: 'Automation · Message', endpoint: 'POST /api/shortcut',
+        steps: ['Shortcuts → Automation → New Automation → Message.', 'Message contains “승인”, Sender: your card company. Choose Run Immediately.', 'Add ' + post + ' with key = your Shortcut key, text = Shortcut Input.', 'Add “Show Notification” with Contents of URL → message.'], note: '' },
+      { id: 'wallet', icon: '◈', color: '#a78bfa', title: 'Apple Pay payments', short: 'Logs taps from Apple Wallet', what: 'Every time you pay with a card in Apple Wallet, the amount and shop go to Spendly.', trigger: 'Automation · Transaction', endpoint: 'POST /api/shortcut',
+        steps: ['Shortcuts → Automation → New Automation → Transaction.', 'Pick your card in Wallet, choose Run Immediately.', 'Add ' + post + ' with key, amount = Amount, note = Merchant, cat = other.'], note: 'Needs iOS 17+ and a card in Apple Wallet.' },
+      { id: 'siri', icon: '◉', color: '#4D9BFF', title: '“Hey Siri, Spendly”', short: 'Say the amount, it’s logged', what: 'Say “Hey Siri, Spendly”, say the amount and the category, and it is saved.', trigger: 'Siri · voice', endpoint: 'POST /api/shortcut',
+        steps: ['Create a shortcut named “Spendly”.', 'Add “Ask for Input” (Number) and “Choose from List” (food, transport, …).', 'Add ' + post + ' with key, amount, cat.', 'Add “Speak Text” with the message from the result.'], note: '' },
+      { id: 'backtap', icon: '⟲', color: '#3cc9b9', title: 'Back Tap quick add', short: 'Double-tap the back of your iPhone', what: 'Double-tap the back of the phone, type the amount, pick a category. Saved without opening anything.', trigger: 'Back Tap / Action Button', endpoint: 'POST /api/shortcut',
+        steps: ['New shortcut “Quick add”: “Ask for Input” (Number), then “Choose from List” with food, transport, shopping, bills, fun, health, other.', 'Add ' + post + ': key = your Shortcut key, amount = Provided Input, cat = Chosen Item, note (optional).', 'Add “Show Notification” with Contents of URL → message.', 'Settings → Accessibility → Touch → Back Tap → Double Tap → Quick add.'], note: 'The Python server checks the amount and category and replies with a message.' },
+      { id: 'receipt', icon: '▤', color: '#f7c948', title: 'Receipt photo', short: 'Share a receipt photo to log it', what: 'Share a photo of a receipt. The iPhone reads the text and Spendly finds the total.', trigger: 'Share Sheet · Images', endpoint: 'POST /api/shortcut',
+        steps: ['Create a shortcut that receives Images from the Share Sheet.', 'Add “Extract Text from Image”.', 'Add ' + post + ' with key, text = Extracted Text.', 'In Photos, tap Share → your shortcut.'], note: '' },
+      { id: 'reminder', icon: '☾', color: '#3dbe8b', title: '9 pm check-in', short: 'Reminds you if nothing was logged', what: 'At 9 pm, if you logged nothing today, you get a nudge.', trigger: 'Automation · Time of Day', endpoint: 'GET /api/shortcut/summary',
+        steps: ['Shortcuts → Automation → Time of Day → 21:00, Daily, Run Immediately.', 'Add “Get Contents of URL”: Shortcut URL + /summary?key=your key.', 'If loggedToday is 0 → Show Notification “Anything to log today?”.'], note: '' }
     ];
   }
   seed() {
@@ -391,13 +390,16 @@ class Spendly extends Screen {
     if (this.state.loggedIn) this.runRecurring();
     var cloudOn = Cloud.start(function (user) {
       if (user) {
-        Cloud.watch(function (data) { self.applyRemote(data); });
+        self.syncNow();
       } else {
         self._synced = false;
         if (self.state.loggedIn) self.setState({ loggedIn: false, ob: true, obStep: 2, obMode: 'login', obEmail: self.state.email });
       }
     });
     if (!cloudOn) this.runPending();
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') self.syncNow();
+    });
     if (this.state.tab === 'home' && !this.state.ob) this.countUp();
   }
   componentWillUnmount() { clearTimeout(this._sl); cancelAnimationFrame(this._cu); clearTimeout(this._lp); clearTimeout(this._t); clearTimeout(this._q); if (this._nav) cancelAnimationFrame(this._nav.raf); }
@@ -843,7 +845,7 @@ class Spendly extends Screen {
       },
       openLogout: function () { self.setState({ sheet: 'logout' }); }, openDelete: function () { self.setState({ sheet: 'delete' }); },
       sheetProfile: st.sheet === 'profile', sheetLogout: st.sheet === 'logout', sheetDelete: st.sheet === 'delete',
-      doLogout: function () { Cloud.logOut(); self._synced = false; self._lastCloud = null; self._inboxOn = false; self.setState({ expenses: [], recurring: [], sheet: null, loggedIn: false, ob: true, obStep: 2, obMode: 'login', obEmail: self.state.email, obPw: '', obErr: {} }); self.showToast(T.logOut + ' ✓'); },
+      doLogout: function () { Cloud.logOut(); self._synced = false; self._lastCloud = null; self._since = 0; self.setState({ expenses: [], recurring: [], sheet: null, loggedIn: false, ob: true, obStep: 2, obMode: 'login', obEmail: self.state.email, obPw: '', obErr: {} }); self.showToast(T.logOut + ' ✓'); },
       doDelete: function () {
         if (Cloud.user) {
           Cloud.removeAccount().then(function () { self._synced = false; self._lastCloud = null; }, function (err) {
@@ -982,11 +984,8 @@ class Spendly extends Screen {
       installSteps: [{ n: '1', text: 'Open Spendly in Safari.' }, { n: '2', text: 'Tap the Share button.' }, { n: '3', text: 'Scroll and tap “Add to Home Screen”.' }, { n: '4', text: 'Tap Add. Open Spendly from its new icon.' }],
       installBtn: st.installed ? 'Done' : 'I’ve added it',
       markInstalled: function () { self.animClose({ installed: true }); self.showToast('Spendly is on your Home Screen'); },
-      copyKey: function () { self.copyText(Cloud.user ? Cloud.inboxUrl() : '', 'Shortcut URL copied'); },
-      copyBody: function () {
-        var body = '{"fields":{"amount":{"integerValue":"AMOUNT"},"cat":{"stringValue":"food"},"note":{"stringValue":"Quick add"},"key":{"stringValue":"' + (self.state.shortcutKey || '') + '"}}}';
-        self.copyText(Cloud.user ? body : '', 'Shortcut text copied');
-      },
+      copyKey: function () { self.copyText(Cloud.user ? Cloud.shortcutUrl() : '', 'Shortcut URL copied'); },
+      copyBody: function () { self.copyText(Cloud.user ? self.state.shortcutKey : '', 'Shortcut key copied'); },
       budgetP: ((st.budget - 100000) / 19000).toFixed(3), budgetF: ((st.budget - 100000) / 1900000).toFixed(4),
       slDown: function (ev) {
         var el = ev.currentTarget, r = el.getBoundingClientRect();
@@ -1046,7 +1045,11 @@ class Spendly extends Screen {
       openPaste: function () { self.setState({ sheet: 'paste' }); },
       pasteText: st.pasteText, onPaste: function (ev) { self.setState({ pasteText: ev.target.value, pasteErr: '', parsed: null }); },
       samplePaste: function () { var s = '[Web발신]\n현대카드 승인\n이*수\n12,500원 일시불\n12/03 12:41\nGS25 우송대점\n누적1,234,560원'; self.setState({ pasteText: s, parsed: self.parseMessage(s), pasteErr: '' }); },
-      readPaste: function () { var r = self.parseMessage(self.state.pasteText); if (r.error) self.setState({ pasteErr: r.error, parsed: null }); else self.setState({ parsed: r, pasteErr: '' }); },
+      readPaste: function () {
+        var text = self.state.pasteText;
+        if (!Cloud.user) { var r = self.parseMessage(text); return r.error ? self.setState({ pasteErr: r.error, parsed: null }) : self.setState({ parsed: r, pasteErr: '' }); }
+        Cloud.parse(text).then(function (p) { self.setState({ parsed: p, pasteErr: '' }); }, function (err) { self.setState({ pasteErr: Cloud.errorText(err), parsed: null }); });
+      },
       pasteErr: !!st.pasteErr, pasteErrText: st.pasteErr, hasParse: !!p,
       parsed: p ? { merchant: p.merchant, amountFmt: this.won(p.amount), color: pc.color, ini: ini(pc), i1: pc.i1, i2: pc.i2, i2c: pc.i2c, catLabel: pc.label, when: this.dayShort(p.date) + (p.time ? ' · ' + p.time : '') } : { merchant: '', amountFmt: '', color: '#8e8e96', ini: '', catLabel: '', when: '' },
       addParsed: function () { var r = self.state.parsed; if (!r) return; self.animClose({ parsed: null, pasteText: '' }); self.addExpense({ amount: r.amount, cat: r.cat, date: r.date, note: r.merchant, src: 'card', via: r.card + ' · from card message' }, r.merchant + ' · ' + self.won(r.amount) + ' ✓'); },
