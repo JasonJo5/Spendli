@@ -129,7 +129,8 @@ class Spendly extends Screen {
   // an expense the Shortcut saved while the app was closed
   fromShortcut(id, d, ref) {
     if (!this.state.expenses.some(function (e) { return e.ref === id; })) {
-      var cat = this.cats().filter(function (c) { return c.id === d.cat; })[0] || this.cats()[0];
+      var want = String(d.cat || '').trim().toLowerCase();
+      var cat = this.cats().filter(function (c) { return c.id === want || String(c.label).toLowerCase() === want; })[0] || this.cats()[0];
       var amount = Math.round(+d.amount);
       if (amount > 0) {
         var date = typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? d.date : this.today();
@@ -147,7 +148,8 @@ class Spendly extends Screen {
       var r = this.parseMessage(p.text);
       this.setState({ tab: 'home', sheet: 'paste', pasteText: p.text, parsed: r.error ? null : r, pasteErr: r.error || '' });
     } else if (p.amount > 0) {
-      var cat = this.cats().filter(function (c) { return c.id === p.cat; })[0] || this.cats()[0];
+      var want = String(p.cat || '').trim().toLowerCase();
+      var cat = this.cats().filter(function (c) { return c.id === want || String(c.label).toLowerCase() === want; })[0] || this.cats()[0];
       this.addExpense({ amount: p.amount, cat: cat.id, date: this.today(), note: p.note || cat.label, src: 'manual', via: 'Added by Shortcut' }, (p.note || cat.label) + ' · ' + this.won(p.amount) + ' ✓');
     } else {
       this.setState({ tab: 'home', sheet: 'add', step: 1, via: 'Added by Shortcut', editingId: null, errors: {}, form: this.blankForm(p.cat || this.state.form.cat) });
