@@ -1,6 +1,4 @@
-// ---------- template renderer ----------
-// Turns the <template id="ui"> markup into Preact nodes.
-// {{name}} reads a value, <sc-if value="{{x}}"> shows a block, <sc-for list="{{xs}}" as="x"> repeats it.
+// Template renderer
 
 (function () {
   var h = preact.h;
@@ -42,7 +40,6 @@
     for (var i = 0; i < el.attributes.length; i++) {
       var a = el.attributes[i];
       var name = a.name;
-      if (name.indexOf('hint-') === 0) continue;
       var val = fill(a.value, scope);
       if (name === 'onchange' && (tag === 'textarea' || (tag === 'input' && TEXT_INPUTS[fill(el.getAttribute('type') || 'text', scope)]))) name = 'oninput';
       if (name === 'class') name = 'className';
@@ -78,7 +75,7 @@
       }
 
       var p = props(n, scope);
-      // select options come from a list: <select options="{{list}}"> with items {code, label, on}
+      // select options
       if (tag === 'select' && p.options) {
         var opts = p.options;
         delete p.options;
@@ -90,8 +87,7 @@
     return out;
   }
 
-  // ---------- base screen ----------
-  // Every setState updates this.state right away, then asks Preact to redraw.
+  // Base screen
   function Screen(props) {
     preact.Component.call(this, props);
   }

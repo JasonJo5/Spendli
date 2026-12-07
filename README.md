@@ -1,45 +1,57 @@
 # Spendly
 
-A simple personal expense tracker for iPhone, made as a web app (PWA).
-Google Cloud Programming – Project 4: Personal Expense Tracker.
+Personal expense tracker made for Google Cloud Programming (Project 4).
 
-Live: https://jasonjo5.github.io/Spendly/
+## Architecture
+
+```
+Browser (HTML/CSS/JS) → Flask API on Cloud Run (Python) → Firestore
+iPhone Shortcut ──────→ Flask API
+```
+
+Login uses Firebase Authentication.
 
 ## Features
 
-- Add an expense in 3 steps: amount → category → details
-- Monthly total, budget, daily allowance and pace
+- Add, edit and delete expenses
+- Monthly total, budget and daily average
 - History with calendar and search
-- Analysis by category, category limits, last 6 months
-- Recurring bills added automatically on their day
-- Simple login (demo), profile with avatar, country, birth date, gender, profession
-- 4 languages (English, 한국어, Indonesia, 中文) and 4 currencies
-- Works offline and can be added to the iPhone Home Screen
+- Spending by category
+- Card text message reader
+- CSV export
+- iPhone Shortcut quick add
+- Input validation and error handling on the server
 
 ## Files
 
-| File | What it is |
+| File | Description |
 | --- | --- |
-| `index.html` | page and all screens (template) |
-| `style.css` | styles and animations |
-| `view.js` | small template renderer on top of Preact |
-| `app.js` | app logic, storage, login |
-| `sw.js` | offline cache |
-| `manifest.webmanifest` | Home Screen app info |
-| `preact.min.js` | Preact 10 (MIT) |
+| main.py | Flask routes |
+| checks.py | Input validation |
+| card_parser.py | Card message parser |
+| store.py | Firestore functions |
+| stop_billing.py | Cloud Function that turns off billing when the budget is reached |
+| test_api.py | Tests |
+| index.html, style.css, app.js, view.js, cloud.js | Web app |
 
 ## Run locally
 
 ```
-python3 -m http.server 8000
+pip install -r requirements.txt
+python main.py
 ```
 
-Open http://localhost:8000
+## Test
+
+```
+pip install pytest
+python -m pytest
+```
 
 ## Deploy
 
-GitHub Pages deploys automatically on every push to `main`.
+```
+gcloud run deploy spendly --source . --region asia-northeast3 --allow-unauthenticated --min-instances 0 --max-instances 1 --memory 512Mi
+```
 
-## Note
-
-This is a demo. Data and the login are saved only in your browser (localStorage), not on a server.
+Live: https://spendly-580022931060.asia-northeast3.run.app

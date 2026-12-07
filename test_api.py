@@ -1,12 +1,11 @@
-# ---------- API tests ----------
-# Runs the Flask app with a fake in-memory store (no Firebase needed):  python -m pytest
+# API tests
 
 import sys
 import types
 
 import pytest
 
-# fake store module
+# fake store
 fake = types.ModuleType("store")
 fake.users = {}
 fake.clock = [1000]
@@ -87,7 +86,6 @@ def test_shortcut_add_and_merge(client):
     key = client.get("/api/data", headers=AUTH).json["data"]["shortcutKey"]
     r = client.post("/api/shortcut", json={"key": key, "amount": "20,000", "cat": "Food", "note": "samgyeobsal"})
     assert r.status_code == 201 and "₩20,000" in r.json["message"]
-    # an app that synced before the Shortcut must not wipe it out
     r = client.put("/api/data", json={"data": {"expenses": []}, "since": 0}, headers=AUTH)
     assert [e["note"] for e in r.json["data"]["expenses"]] == ["samgyeobsal"]
 

@@ -1,5 +1,4 @@
-// ---------- storage ----------
-// Cached in this browser (localStorage); the real copy is in Firestore (cloud.js).
+// Local storage
 
 var STORE_KEY = 'spendly-v1';
 var SAVED_KEYS = ['expenses', 'budget', 'name', 'email', 'loggedIn', 'lang', 'cur', 'alerts', 'installed', 'scDone',
@@ -23,7 +22,7 @@ function saveData(data) {
 
 
 
-// ---------- app ----------
+// App
 class Spendly extends Screen {
   constructor(props) {
     super(props);
@@ -40,12 +39,12 @@ class Spendly extends Screen {
       favs: [{ note: 'Lunch', amount: 7500, cat: 'food' }, { note: 'Bus', amount: 1550, cat: 'transport' }, { note: 'Coffee', amount: 4500, cat: 'food' }, { note: 'T-money', amount: 10000, cat: 'transport' }],
       recurring: [{ id: 1, name: 'Phone plan', amount: 33000, day: 1, cat: 'bills', on: true }, { id: 2, name: 'Gym membership', amount: 55000, day: 1, cat: 'health', on: true }, { id: 3, name: 'Electricity', amount: 28000, day: 15, cat: 'bills', on: true }],
       rForm: { name: '', amount: '', day: '' }, rErr: '', pasteText: '', parsed: null, pasteErr: '',
-      quick: false, qAmt: '', dragIdx: null, press: null, closing: false, cu: 1, bump: 0, shake: 0, peek: null, pkPhase: null, pkFrom: 0, pulse: null, ob: /^onboard/.test(start), obStep: { onboard2: 2, onboard3: 3, onboard4: 4 }[start] || 1, obMode: 'signup', email: 'jason@example.com', pw: 'spendly123', loggedIn: true,
-      obName: start === 'onboard2' ? 'Jason' : '', obEmail: start === 'onboard2' ? 'jason@example.com' : '', obPw: '', showPw: false, obErr: {}, pName: '', pEmail: '', pErr: {}, av: { k: 'c', c: 0 }, country: 'KR', birth: '', gender: '', job: 'none', pAv: null, pCountry: '', pBirth: '', pGender: '', pJob: '', flip: false,
+      quick: false, qAmt: '', dragIdx: null, press: null, closing: false, cu: 1, bump: 0, shake: 0, peek: null, pkPhase: null, pkFrom: 0, pulse: null, ob: /^onboard/.test(start), obStep: { onboard2: 2, onboard3: 3, onboard4: 4 }[start] || 1, obMode: 'signup', email: '', loggedIn: true,
+      obName: '', obEmail: '', obPw: '', showPw: false, obErr: {}, pName: '', pEmail: '', pErr: {}, av: { k: 'c', c: 0 }, country: 'KR', birth: '', gender: '', job: 'none', pAv: null, pCountry: '', pBirth: '', pGender: '', pJob: '', flip: false,
       limits: { food: 250000, transport: 80000, shopping: 100000 }, qCat: 'food', qErr: '', qDone: null
     };
 
-    // saved data
+    // load saved data
     var saved = loadData();
     if (saved) Object.assign(this.state, saved);
     else Object.assign(this.state, { recurring: [], email: '', pw: '', loggedIn: false });
@@ -68,7 +67,6 @@ class Spendly extends Screen {
       self._lastCloud = json;
       Cloud.save(cloudData, self._since).then(function (r) {
         self._since = r.syncedAt;
-        // the server may add expenses a Shortcut sent meanwhile
         if (r.data.expenses.length !== self.state.expenses.length) self.setState({ expenses: r.data.expenses });
       }, function (err) {
         self._lastCloud = null;
@@ -76,7 +74,7 @@ class Spendly extends Screen {
       });
     }, 500);
   }
-  // fresh data from the API (on open, and when the app comes back to the front)
+  // Sync
   syncNow() {
     var self = this;
     if (!Cloud.user) return;
@@ -89,7 +87,7 @@ class Spendly extends Screen {
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(null, function () {});
     this.showToast(msg);
   }
-  // CSV of the month shown
+  // CSV export
   exportCsv() {
     var self = this, ym = this.state.month, name = 'spendly-' + ym + '.csv';
     if (Cloud.user) {
@@ -138,7 +136,7 @@ class Spendly extends Screen {
     }
     this.runPending();
   }
-  // link from an iPhone Shortcut: ?add, ?add=12500&cat=food&note=Lunch, ?text=card message
+  // Shortcut link
   runPending() {
     var p = this._pending;
     if (!p || !this.state.loggedIn || this.state.ob) return;
@@ -154,7 +152,7 @@ class Spendly extends Screen {
       this.setState({ tab: 'home', sheet: 'add', step: 1, via: 'Added by Shortcut', editingId: null, errors: {}, form: this.blankForm(p.cat || this.state.form.cat) });
     }
   }
-  // recurring bills are added on their day each month
+  // Recurring bills
   runRecurring() {
     var self = this, today = this.today(), ym = today.slice(0, 7), list = this.state.expenses.slice(), id = this.nextId(), added = 0;
     this.state.recurring.forEach(function (r) {
@@ -182,7 +180,7 @@ class Spendly extends Screen {
         safe: 'Safe to spend · {d} days left', perDay: '{x} / day', overBy: 'Over budget by', leftEnd: 'Left at month end',
         moreLead: 'You’re spending', moreTail: 'more than last month', lessTail: 'less than last month', sameTail: 'the same as last month',
         plusBudget: 'Monthly budget', minusSpent: 'Spent so far', minusUpcoming: 'Upcoming recurring bills', dash: 'Dashed line is your {b} budget.', vs: 'vs {m}',
-        rate: 'You enter amounts in won. Other currencies use sample rates in this prototype; the real app updates them daily.',
+        rate: 'Amounts are saved in won. Other currencies use fixed rates.',
         days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], mon: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] },
       ko: { home: '홈', changeCat: '카테고리 변경', memo: '메모', excludeTot: '총 지출에서 제외', includeTot: '총 지출에 포함', excludedTag: '지출 제외', done: '완료', langSub: 'Spendly에서 사용할 언어를 고르세요.', curSub: '합계와 차트가 이 통화로 표시돼요.', editLbl: '수정', duplicate: '오늘 다시 기록', toQuickLog: '빠른 기록에 추가', account: '계정', createAccount: '계정 만들기', createSub: '지출 기록이 계정에 저장되어 잃어버리지 않아요.', emailLbl: '이메일', passwordLbl: '비밀번호', haveAccount: '이미 계정이 있어요', logIn: '로그인', logInTitle: '다시 오신 걸 환영해요', logInSub: '로그인하고 지출 내역을 확인하세요.', noAccount: '처음이세요? 계정 만들기', orLbl: '또는', google: 'Google로 계속하기', editProfile: '수정', profile: '프로필', save: '저장', logOut: '로그아웃', logOutQ: '로그아웃할까요?', logOutSub: '지출 기록은 계정에 그대로 저장돼요. 언제든 다시 로그인하세요.', deleteAcc: '계정 삭제', deleteQ: '계정을 삭제할까요?', deleteSub: '계정, 지출 기록, 예산, 설정이 영구 삭제되며 되돌릴 수 없어요.', deleteYes: '영구 삭제', errName: '이름을 입력하세요.', errEmail: '올바른 이메일을 입력하세요.', errPw: '8자 이상 입력하세요.', errLogin: '이메일 또는 비밀번호가 올바르지 않아요.', createBtn: '계정 만들기', ob1Title: '돈이 어디로 가는지 한눈에', ob1Sub: '몇 초 만에 기록하고 매달 예산을 지켜요.', f1: '3번 탭으로 지출 기록', f2: '카드 문자 자동 기록', f3: '매일 예산 흐름 확인', getStarted: '시작하기', skip: '건너뛰기', ob2Title: '나에게 맞추기', nameLbl: '이름', ob3Title: '월 예산 정하기', ob3Sub: '설정에서 언제든 바꿀 수 있어요.', startUsing: 'Spendly 시작하기', perDayHint: '하루 약 {x}', dailyAllow: '오늘 쓸 수 있는 돈', todayOf: '오늘 {y} 중 {x} 사용', todayLeft: '오늘 {x} 남음', todayOver: '오늘 {x} 초과', limits: '카테고리 한도', limitsSub: '한도를 넘기 전에 미리 알려줘요.', noLimit: '한도 없음', ofLimit: '한도 {x}', leftLim: '{x} 남음', overLim: '{x} 초과', welcomeAgain: '시작 화면 다시 보기', cont: '계속', viewBudget: '예산 보기', day1: '1일', dayN: '{n}일', remaining: '남은 금액', daysLeftLbl: '남은 일수', coaching: '코칭', onTrack: '순조로워요', runningHot: '속도가 빨라요', overBudget: '예산 초과', ofB: '예산 {x} 중', overPace: '▲ 계획보다 {x} 많이', underPace: '▼ 계획보다 {x} 적게', cOverA: '조심하세요! 예산을', cOverC: '초과했어요. 다음 달엔 하루 한도를 낮춰 보세요.', cHotA: '조심하세요! 계획보다 빨리 쓰고 있어요. 남은 돈은', cHotC: '이고 {d}일 남았어요 (하루 약 {p}).', cOkA: '좋아요! 계획보다', cOkC: '덜 썼어요. 하루 {p} 정도로 유지하면 예산 안에 끝나요.', cPastA: '이 달은 예산의', cPastC: '를 썼어요.', askAmount: '얼마를 썼나요?', askCategory: '어디에 썼나요?', askDetails: '더 적을 게 있나요?', next: '다음', tapToContinue: '카테고리를 누르면 다음으로 넘어가요', amountLbl: '금액', categoryLbl: '카테고리', stepOf: '{n}/3단계', quickAdd: '빠른 추가', backTapSub: '뒷면 탭 · 오늘로 기록', history: '내역', analysis: '분석', settings: '설정', quickLog: '빠른 기록', tapToday: '탭하면 오늘로 기록돼요', whereWent: '어디에 썼나요', recent: '최근 내역', seeAll: '전체 보기',
         spending: '지출', budget: '예산', spendingInsights: '지출 분석', estLeft: '이번 달 남은 예상 금액', last6: '최근 6개월', recurring: '정기 지출', favorites: '빠른 기록 즐겨찾기',
@@ -283,39 +281,6 @@ class Spendly extends Screen {
       { id: 'reminder', icon: '☾', color: '#3dbe8b', title: '9 pm check-in', short: 'Reminds you if nothing was logged', what: 'At 9 pm, if you logged nothing today, you get a nudge.', trigger: 'Automation · Time of Day', endpoint: 'GET /api/shortcut/summary',
         steps: ['Shortcuts → Automation → Time of Day → 21:00, Daily, Run Immediately.', 'Add “Get Contents of URL”: Shortcut URL + /summary?key=your key.', 'If loggedToday is 0 → Show Notification “Anything to log today?”.'], note: '' }
     ];
-  }
-  seed() {
-    var s = 11;
-    var r = function () { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
-    var T = {
-      food: [['Lunch at cafeteria', 5500, 9000], ['GS25 우송대점', 1500, 8000], ['Coffee', 3500, 6500], ['Dinner with friends', 15000, 32000], ['CU 우송센터점', 2000, 9000]],
-      transport: [['Bus & subway', 1450, 2900], ['T-money top-up', 10000, 20000], ['Kakao T taxi', 6000, 15000]],
-      shopping: [['Daiso', 3000, 15000], ['Coupang order', 12000, 48000], ['Clothes', 25000, 69000]],
-      fun: [['CGV movie', 14000, 15000], ['Karaoke', 8000, 15000], ['PC bang', 3000, 8000]],
-      health: [['Pharmacy', 4000, 12000]],
-      other: [['Laundry', 4000, 7000], ['Birthday gift', 15000, 40000]]
-    };
-    var w = ['food', 'food', 'food', 'food', 'food', 'transport', 'transport', 'shopping', 'fun', 'health', 'other'];
-    var now = this.today(), months = [];
-    for (var b = 5; b >= 0; b--) { var ym0 = this.shift(now.slice(0, 7), -b); months.push([ym0, b ? this.daysIn(ym0) : +now.slice(8, 10)]); }
-    var out = [], id = 1, auto = { src: 'auto', via: 'Recurring · added automatically' };
-    months.forEach(function (m) {
-      var ym = m[0];
-      out.push(Object.assign({ id: id++, amount: 33000, cat: 'bills', date: ym + '-01', note: 'Phone plan', rec: true }, auto));
-      out.push(Object.assign({ id: id++, amount: 55000, cat: 'health', date: ym + '-01', note: 'Gym membership', rec: true }, auto));
-      if (m[1] >= 15) out.push(Object.assign({ id: id++, amount: 28000, cat: 'bills', date: ym + '-15', note: 'Electricity', rec: true }, auto));
-      for (var d = 1; d <= m[1]; d++) {
-        var n = r() < 0.15 ? 0 : (r() < 0.55 ? 1 : 2);
-        for (var k = 0; k < n; k++) {
-          var c = w[Math.floor(r() * w.length)];
-          var t = T[c][Math.floor(r() * T[c].length)];
-          var amt = Math.round((t[1] + r() * (t[2] - t[1])) / 100) * 100;
-          var cash = id % 6 === 0;
-          out.push({ id: id++, amount: amt, cat: c, date: ym + '-' + (d < 10 ? '0' + d : d), note: t[0], src: cash ? 'manual' : 'card', via: cash ? 'Cash · added by you' : '현대카드 체크 · Apple Pay' });
-        }
-      }
-    });
-    return out;
   }
   shift(ym, k) {
     var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + k;
@@ -469,7 +434,7 @@ class Spendly extends Screen {
   }
   renderVals() {
     var self = this, st = this.state, T = this.T(), L = st.lang, li = { en: 0, ko: 1, id: 2, zh: 3 }[L] || 0;
-    // profile options
+    // Profile options
     var AV_COL = ['linear-gradient(155deg, #1a47a8, #0e7d7a)', 'linear-gradient(155deg, #3182F6, #6a5cff)', 'linear-gradient(155deg, #f2675c, #f5a524)', 'linear-gradient(155deg, #2fb67c, #0e7d7a)', 'linear-gradient(155deg, #8e5cf6, #d454a8)'];
     var AV_EMO = ['😀', '😎', '🐱', '🦊', '🐼'];
     var avLook = function (a, nm) { a = a || { k: 'c', c: 0 }; return { bg: a.k === 'c' ? AV_COL[a.c] : a.k === 'e' ? '#2c2c34' : '#202027', txt: a.k === 'e' ? a.e : a.k === 'p' ? '' : ((nm || '?').trim().charAt(0).toUpperCase() || '?') }; };
@@ -781,7 +746,6 @@ class Spendly extends Screen {
       obSkip: function () { self.setState({ obStep: 4 }); },
       toLogin: function () { self.setState({ obMode: 'login', obErr: {} }); }, toSignup: function () { self.setState({ obMode: 'signup', obErr: {} }); },
       toLoginFromIntro: function () { self.setState({ obStep: 2, obMode: 'login', obErr: {} }); },
-      googleSignIn: function () { self.setState({ name: self.state.obName.trim() || 'Jason', email: 'jason@gmail.com', obStep: 3, obErr: {} }); self.showToast('Signed in with Google'); },
       obName: st.obName, obEmail: st.obEmail, obPw: st.obPw,
       onObName: function (ev) { var e = Object.assign({}, self.state.obErr); delete e.name; self.setState({ obName: ev.target.value, obErr: e }); },
       onObEmail: function (ev) { var e = Object.assign({}, self.state.obErr); delete e.email; self.setState({ obEmail: ev.target.value, obErr: e }); },
@@ -1075,14 +1039,13 @@ class Spendly extends Screen {
 }
 
 
-// ---------- start ----------
-// fit the app to the visible screen
+// Start
+// Screen size
 var standalone = navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
 document.documentElement.classList.add(standalone ? 'app-mode' : 'web-mode');
 
 function fitScreen() {
   var app = document.getElementById('app');
-  // Safari: draw behind the floating toolbar too, and lift the tab bar above it
   var full = window.innerHeight;
   if (!standalone) {
     var probe = document.createElement('div');
@@ -1093,7 +1056,6 @@ function fitScreen() {
   }
   app.style.height = full + 'px';
   document.documentElement.style.setProperty('--lift', (full - window.innerHeight) + 'px');
-  // older Home Screen installs draw under the status bar, so leave room for it
   var underBar = standalone && window.innerHeight >= screen.height - 2;
   var bar = underBar ? (screen.height >= 852 ? 59 : 47) : 0;
   document.documentElement.style.setProperty('--bar', bar + 'px');

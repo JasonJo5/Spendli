@@ -1,5 +1,4 @@
-# ---------- Spendly API ----------
-# Flask app on Cloud Run. Serves the web app and the /api routes, and talks to Firestore.
+# Spendly API (Flask)
 
 import csv
 import io
@@ -30,7 +29,7 @@ def today():
     return datetime.now(SEOUL).date()
 
 
-# ---------- cors ----------
+# CORS
 
 @app.after_request
 def cors(resp):
@@ -48,7 +47,7 @@ def preflight(_):
     return "", 204
 
 
-# ---------- errors ----------
+# Errors
 
 class ApiError(Exception):
     def __init__(self, message, status=400):
@@ -84,7 +83,7 @@ def body():
     return data
 
 
-# ---------- login ----------
+# Login check
 
 def login_required(view):
     @wraps(view)
@@ -100,7 +99,7 @@ def login_required(view):
     return wrapper
 
 
-# ---------- summary ----------
+# Monthly summary
 
 def month_summary(data, ym):
     rows = [e for e in data.get("expenses", []) if e.get("date", "").startswith(ym) and not e.get("excluded")]
@@ -125,7 +124,7 @@ def month_summary(data, ym):
     }
 
 
-# ---------- account data ----------
+# Account data
 
 @app.get("/api/data")
 @login_required
@@ -150,7 +149,7 @@ def delete_data():
     return jsonify(ok=True)
 
 
-# ---------- expenses ----------
+# Expenses
 
 @app.post("/api/expenses")
 @login_required
@@ -192,8 +191,7 @@ def parse():
         raise ApiError(str(err))
 
 
-# ---------- iPhone shortcut ----------
-# No login on the phone: the Shortcut sends the private key shown in Settings.
+# iPhone Shortcut
 
 def shortcut_user(key):
     uid = store.find_by_key(key)
@@ -232,7 +230,7 @@ def shortcut_summary():
     return jsonify(info)
 
 
-# ---------- web app ----------
+# Web pages
 
 @app.get("/healthz")
 def health():

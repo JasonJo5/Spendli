@@ -1,5 +1,4 @@
-# ---------- input validation ----------
-# Everything the app sends is checked here before it is saved.
+# Input validation
 
 import re
 from datetime import date, timedelta
@@ -71,7 +70,7 @@ def month(value):
     return value
 
 
-# ---------- one expense ----------
+# One expense
 
 def expense(raw, today):
     if not isinstance(raw, dict):
@@ -97,14 +96,13 @@ def expense(raw, today):
 
 
 def new_expense(raw, today):
-    """An expense typed by the user (app or Shortcut): id and date can be missing."""
     raw = dict(raw or {})
     raw.setdefault("id", 1)
     raw["date"] = raw.get("date") or today.isoformat()
     return expense(raw, today)
 
 
-# ---------- whole account data ----------
+# Account data
 
 def account(raw, today):
     if not isinstance(raw, dict):

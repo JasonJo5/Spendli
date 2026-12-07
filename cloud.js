@@ -1,5 +1,4 @@
-// ---------- login + API ----------
-// Login uses Firebase Auth. All data goes through the Python API on Cloud Run (main.py).
+// Login and API
 
 var firebaseConfig = {
   apiKey: 'AIzaSyDGjIzRauIc_yFS5bI5KT7dcKJmrNApW-o',
@@ -32,7 +31,6 @@ var Cloud = {
   logIn: function (email, pw) { return this.auth.signInWithEmailAndPassword(email, pw); },
   logOut: function () { return this.ready ? this.auth.signOut() : Promise.resolve(); },
 
-  // every API call sends the Firebase login token
   call: function (method, path, payload, raw) {
     if (!this.user) return Promise.reject(new Error('Please log in.'));
     return this.user.getIdToken().then(function (token) {

@@ -1,5 +1,4 @@
-// ---------- offline cache ----------
-// Network first, so a new deploy shows up right away. Falls back to cache when offline.
+// Offline cache
 
 var CACHE = 'spendly-v3';
 var FILES = ['./', 'index.html', 'style.css', 'preact.min.js', 'view.js', 'cloud.js', 'app.js', 'manifest.webmanifest', 'icon-192.png'];

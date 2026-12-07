@@ -1,6 +1,4 @@
-# ---------- card message parser ----------
-# Reads a Korean card approval text message, e.g.
-#   [Web발신] 현대카드 승인 12,500원 일시불 12/03 12:41 GS25 우송대점
+# Card message parser
 
 import re
 from datetime import date
@@ -38,7 +36,7 @@ def parse_message(text, today=None):
 
     lines = [line.strip() for line in text.splitlines() if line.strip()]
 
-    # amount: first "12,500원", skipping running totals and limits
+    # amount
     amount = None
     for line in lines:
         if re.search(r"누적|잔액|한도", line):
@@ -52,7 +50,7 @@ def parse_message(text, today=None):
     if not amount:
         raise ParseError("No amount found. The message should contain something like 12,500원.")
 
-    # date and time, e.g. 12/03 12:41
+    # date and time
     day = today
     dm = re.search(r"(\d{1,2})/(\d{1,2})", text)
     if dm:
@@ -64,7 +62,7 @@ def parse_message(text, today=None):
             day = today
     tm = re.search(r"(\d{1,2}):(\d{2})", text)
 
-    # shop: the line after the date/time line, or a known shop name
+    # shop name
     shop = ""
     last = -1
     for i, line in enumerate(lines):

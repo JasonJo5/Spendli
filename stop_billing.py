@@ -1,5 +1,4 @@
-# ---------- stop billing ----------
-# Turns billing off for the project when spending reaches the budget.
+# Stop billing when budget is reached
 
 import base64
 import json

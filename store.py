@@ -1,5 +1,4 @@
-# ---------- firestore ----------
-# One document per user: users/{uid}
+# Firestore
 
 import secrets
 import time
@@ -20,7 +19,6 @@ def user_ref(uid):
 
 
 def check_token(token):
-    """Returns the user id from a Firebase login token, or raises."""
     return auth.verify_id_token(token)["uid"]
 
 
@@ -34,7 +32,6 @@ def load(uid):
 
 
 def save(uid, clean, since):
-    """Saves the app's data. Expenses a Shortcut added after `since` are kept."""
     ref = user_ref(uid)
 
     @firestore.transactional
