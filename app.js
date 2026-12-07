@@ -946,6 +946,9 @@ class Spendly extends Screen {
 
 // ---------- start ----------
 // fit the app to the visible screen
+var standalone = navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+document.documentElement.classList.add(standalone ? 'app-mode' : 'web-mode');
+
 function fitScreen() {
   var app = document.getElementById('app');
   app.style.height = window.innerHeight + 'px';

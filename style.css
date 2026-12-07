@@ -123,3 +123,6 @@ button:active .pill{transform:scale(.94)}
 .dateIn::-webkit-date-and-time-value{text-align:left;min-height:48px;line-height:48px}
 .dateIn::-webkit-calendar-picker-indicator{opacity:0}
 .dateIn::-webkit-datetime-edit{padding:0}
+
+/* ---------- opened in Safari ---------- */
+.web-mode .navwrap { bottom: 12px !important; }
