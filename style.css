@@ -1,4 +1,6 @@
 /* ---------- base ---------- */
+:root { --top: max(54px, calc(env(safe-area-inset-top) + 12px)); }
+.statusbar { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #17171c; z-index: 50; pointer-events: none; }
 html, body { margin: 0; background: #17171c; overflow: hidden; overscroll-behavior: none; }
 body { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
 #app { position: relative; width: 100%; height: 100vh; display: flex; justify-content: center; }
