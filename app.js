@@ -951,7 +951,17 @@ document.documentElement.classList.add(standalone ? 'app-mode' : 'web-mode');
 
 function fitScreen() {
   var app = document.getElementById('app');
-  app.style.height = window.innerHeight + 'px';
+  // Safari: draw behind the floating toolbar too, and lift the tab bar above it
+  var full = window.innerHeight;
+  if (!standalone) {
+    var probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;top:0;width:0;height:100lvh;visibility:hidden';
+    document.body.appendChild(probe);
+    full = Math.max(window.innerHeight, probe.offsetHeight);
+    probe.remove();
+  }
+  app.style.height = full + 'px';
+  document.documentElement.style.setProperty('--lift', (full - window.innerHeight) + 'px');
   // older Home Screen installs draw under the status bar, so leave room for it
   var underBar = standalone && window.innerHeight >= screen.height - 2;
   var bar = underBar ? (screen.height >= 852 ? 59 : 47) : 0;

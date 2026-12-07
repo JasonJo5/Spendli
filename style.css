@@ -125,4 +125,8 @@ button:active .pill{transform:scale(.94)}
 .dateIn::-webkit-datetime-edit{padding:0}
 
 /* ---------- opened in Safari ---------- */
-.web-mode .navwrap { bottom: 12px !important; }
+:root { --lift: 0px; }
+.web-mode .navwrap { bottom: calc(var(--lift) + 12px) !important; }
+.web-mode .navfade { height: calc(104px + var(--lift)) !important; }
+.web-mode .vs { padding-bottom: calc(112px + var(--lift)) !important; }
+.web-mode [role=dialog][style*="bottom: 0"] { padding-bottom: calc(30px + var(--lift)) !important; }
