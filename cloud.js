@@ -50,7 +50,23 @@ var Cloud = {
 
   unwatch: function () {
     if (this.stop) this.stop();
+    if (this.stopInbox) this.stopInbox();
     this.stop = null;
+    this.stopInbox = null;
+  },
+
+  // expenses sent by an iPhone Shortcut land in users/{uid}/inbox
+  watchInbox: function (onItem) {
+    if (this.stopInbox) this.stopInbox();
+    this.stopInbox = this.doc().collection('inbox').onSnapshot(function (snap) {
+      snap.docChanges().forEach(function (ch) {
+        if (ch.type === 'added') onItem(ch.doc.id, ch.doc.data(), ch.doc.ref);
+      });
+    }, function () {});
+  },
+
+  inboxUrl: function () {
+    return 'https://firestore.googleapis.com/v1/projects/' + firebaseConfig.projectId + '/databases/(default)/documents/users/' + this.user.uid + '/inbox?key=' + firebaseConfig.apiKey;
   },
 
   removeAccount: function () {

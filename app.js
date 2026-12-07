@@ -3,10 +3,18 @@
 
 var STORE_KEY = 'spendly-v1';
 var SAVED_KEYS = ['expenses', 'budget', 'name', 'email', 'loggedIn', 'lang', 'cur', 'alerts', 'installed', 'scDone',
-  'favs', 'recurring', 'limits', 'av', 'country', 'birth', 'gender', 'job'];
+  'favs', 'recurring', 'limits', 'av', 'country', 'birth', 'gender', 'job', 'shortcutKey'];
 
 function loadData() {
   try { return JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { return null; }
+}
+
+function newKey() {
+  var abc = 'abcdefghijkmnpqrstuvwxyz23456789', out = '';
+  var bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  for (var i = 0; i < bytes.length; i++) out += abc[bytes[i] % abc.length];
+  return out;
 }
 
 function readLink() {
@@ -68,6 +76,11 @@ class Spendly extends Screen {
       Cloud.save(cloudData);
     }, 500);
   }
+  copyText(text, msg) {
+    if (!text) return this.showToast('Log in first');
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(null, function () {});
+    this.showToast(msg);
+  }
   // CSV of the month shown
   exportCsv() {
     var self = this, ym = this.state.month;
@@ -105,7 +118,25 @@ class Spendly extends Screen {
       if (!(st.ob && st.obStep >= 3)) Object.assign(patch, { loggedIn: true, ob: false });
       this.setState(patch);
     }
+    if (!this.state.shortcutKey) this.setState({ shortcutKey: newKey() });
+    if (!this._inboxOn) {
+      this._inboxOn = true;
+      var self = this;
+      Cloud.watchInbox(function (id, d, ref) { self.fromShortcut(id, d, ref); });
+    }
     this.runPending();
+  }
+  // an expense the Shortcut saved while the app was closed
+  fromShortcut(id, d, ref) {
+    if (!this.state.expenses.some(function (e) { return e.ref === id; })) {
+      var cat = this.cats().filter(function (c) { return c.id === d.cat; })[0] || this.cats()[0];
+      var amount = Math.round(+d.amount);
+      if (amount > 0) {
+        var date = typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? d.date : this.today();
+        this.addExpense({ amount: amount, cat: cat.id, date: date, note: String(d.note || cat.label).slice(0, 40), src: 'manual', via: 'Added by Shortcut', ref: id }, (d.note || cat.label) + ' · ' + this.won(amount) + ' ✓');
+      }
+    }
+    setTimeout(function () { ref.delete().catch(function () {}); }, 2000);
   }
   // link from an iPhone Shortcut: ?add, ?add=12500&cat=food&note=Lunch, ?text=card message
   runPending() {
@@ -245,7 +276,7 @@ class Spendly extends Screen {
       { id: 'siri', icon: '◉', color: '#4D9BFF', title: '“Hey Siri, Spendly”', short: 'Say the amount, it’s logged', what: 'Say “Hey Siri, Spendly”, say the amount, and it is saved.', trigger: 'Siri · voice', endpoint: '?add=',
         steps: ['Create a shortcut named “Spendly”.', 'Add “Ask for Input”, type Number, prompt “How much?”.', 'Add “Open URLs”: ' + url + '?add=Provided Input.'], note: '' },
       { id: 'backtap', icon: '⟲', color: '#3cc9b9', title: 'Back Tap quick add', short: 'Double-tap the back of your iPhone', what: 'Double-tap the back of the phone and Spendly opens on the number pad. Type, pick a category, done.', trigger: 'Back Tap / Action Button', endpoint: '?add',
-        steps: ['Create shortcut “Quick add” with one action “Open URLs”: ' + url + '?add', 'Settings → Accessibility → Touch → Back Tap → Double Tap → Quick add.', 'On iPhone 15 Pro or later you can also put it on the Action Button.'], note: '' },
+        steps: ['New shortcut “Quick add”. Add “Ask for Input”: Number, prompt “How much?”.', 'Add “Text” and paste the Shortcut text from Settings. Replace AMOUNT with Provided Input.', 'Add “Get Contents of URL”: paste the Shortcut URL, Method POST, Request Body File → Text, header Content-Type = application/json.', 'Add “Show Notification”: Saved to Spendly.', 'Settings → Accessibility → Touch → Back Tap → Double Tap → Quick add.'], note: 'Runs without opening Safari. It shows up in Spendly next time you open it.' },
       { id: 'receipt', icon: '▤', color: '#f7c948', title: 'Receipt photo', short: 'Share a receipt photo to log it', what: 'Share a photo of a receipt. The iPhone reads the text and Spendly finds the total.', trigger: 'Share Sheet · Images', endpoint: '?text=',
         steps: ['Create a shortcut that receives Images from the Share Sheet.', 'Add “Extract Text from Image”, then “URL Encode”.', 'Add “Open URLs”: ' + url + '?text=URL Encoded Text.', 'In Photos, tap Share → your shortcut.'], note: '' },
       { id: 'reminder', icon: '☾', color: '#3dbe8b', title: '9 pm check-in', short: 'A nightly reminder to log', what: 'At 9 pm you get a reminder. Tap it and Spendly opens on the number pad.', trigger: 'Automation · Time of Day', endpoint: '?add',
@@ -810,7 +841,7 @@ class Spendly extends Screen {
       },
       openLogout: function () { self.setState({ sheet: 'logout' }); }, openDelete: function () { self.setState({ sheet: 'delete' }); },
       sheetProfile: st.sheet === 'profile', sheetLogout: st.sheet === 'logout', sheetDelete: st.sheet === 'delete',
-      doLogout: function () { Cloud.logOut(); self._synced = false; self._lastCloud = null; self.setState({ expenses: [], recurring: [], sheet: null, loggedIn: false, ob: true, obStep: 2, obMode: 'login', obEmail: self.state.email, obPw: '', obErr: {} }); self.showToast(T.logOut + ' ✓'); },
+      doLogout: function () { Cloud.logOut(); self._synced = false; self._lastCloud = null; self._inboxOn = false; self.setState({ expenses: [], recurring: [], sheet: null, loggedIn: false, ob: true, obStep: 2, obMode: 'login', obEmail: self.state.email, obPw: '', obErr: {} }); self.showToast(T.logOut + ' ✓'); },
       doDelete: function () {
         if (Cloud.user) {
           Cloud.removeAccount().then(function () { self._synced = false; self._lastCloud = null; }, function (err) {
@@ -949,7 +980,11 @@ class Spendly extends Screen {
       installSteps: [{ n: '1', text: 'Open Spendly in Safari.' }, { n: '2', text: 'Tap the Share button.' }, { n: '3', text: 'Scroll and tap “Add to Home Screen”.' }, { n: '4', text: 'Tap Add. Open Spendly from its new icon.' }],
       installBtn: st.installed ? 'Done' : 'I’ve added it',
       markInstalled: function () { self.animClose({ installed: true }); self.showToast('Spendly is on your Home Screen'); },
-      copyKey: function () { var link = 'https://jasonjo5.github.io/Spendly/?add'; if (navigator.clipboard) navigator.clipboard.writeText(link).catch(function () {}); self.showToast('Link copied — paste it into “Open URLs”'); },
+      copyKey: function () { self.copyText(Cloud.user ? Cloud.inboxUrl() : '', 'Shortcut URL copied'); },
+      copyBody: function () {
+        var body = '{"fields":{"amount":{"integerValue":"AMOUNT"},"cat":{"stringValue":"food"},"note":{"stringValue":"Quick add"},"key":{"stringValue":"' + (self.state.shortcutKey || '') + '"}}}';
+        self.copyText(Cloud.user ? body : '', 'Shortcut text copied');
+      },
       budgetP: ((st.budget - 100000) / 19000).toFixed(3), budgetF: ((st.budget - 100000) / 1900000).toFixed(4),
       slDown: function (ev) {
         var el = ev.currentTarget, r = el.getBoundingClientRect();
