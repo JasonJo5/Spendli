@@ -19,7 +19,7 @@ Login uses Firebase Authentication.
 - Spending by category
 - Card text message reader
 - CSV export
-- iPhone Shortcut quick add
+- iPhone Shortcut quick add (double-tap the back of the phone)
 - Input validation and error handling on the server
 
 ## Files
@@ -27,12 +27,12 @@ Login uses Firebase Authentication.
 | File | Description |
 | --- | --- |
 | main.py | Flask routes |
-| checks.py | Input validation |
-| card_parser.py | Card message parser |
+| checks.py | Input validation and card message reader |
 | store.py | Firestore functions |
-| stop_billing.py | Cloud Function that turns off billing when the budget is reached |
 | test_api.py | Tests |
-| index.html, style.css, app.js, view.js, cloud.js | Web app |
+| billing/main.py | Cloud Function that turns off billing when the budget is reached |
+| index.html, style.css, app.js | Web app |
+| preact.min.js | Small UI library |
 
 ## Run locally
 

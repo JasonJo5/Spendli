@@ -13,13 +13,11 @@ from werkzeug.exceptions import HTTPException
 
 import checks
 import store
-from card_parser import ParseError, parse_message
 
 app = Flask(__name__, static_folder=None)
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEOUL = ZoneInfo("Asia/Seoul")
-WEB_FILES = {"index.html", "style.css", "app.js", "view.js", "cloud.js", "preact.min.js", "sw.js",
-             "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"}
+WEB_FILES = {"index.html", "style.css", "app.js", "preact.min.js", "sw.js", "manifest.webmanifest", "icon.png"}
 ALLOWED_ORIGINS = {"https://jasonjo5.github.io", "http://localhost:8000"}
 
 logging.basicConfig(level=logging.INFO)
@@ -186,8 +184,8 @@ def export_csv():
 @login_required
 def parse():
     try:
-        return jsonify(parse_message(body().get("text"), today()))
-    except ParseError as err:
+        return jsonify(checks.parse_message(body().get("text"), today()))
+    except checks.ParseError as err:
         raise ApiError(str(err))
 
 
@@ -206,8 +204,8 @@ def shortcut_add():
     uid = shortcut_user(str(data.get("key", "")))
     if data.get("text"):
         try:
-            found = parse_message(str(data["text"]), today())
-        except ParseError as err:
+            found = checks.parse_message(str(data["text"]), today())
+        except checks.ParseError as err:
             raise ApiError(str(err))
         item = checks.new_expense({"amount": found["amount"], "cat": found["cat"], "date": found["date"],
                                    "note": found["merchant"], "src": "card",

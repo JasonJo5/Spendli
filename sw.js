@@ -1,7 +1,7 @@
 // Offline cache
 
-var CACHE = 'spendly-v8';
-var FILES = ['./', 'index.html', 'style.css', 'preact.min.js', 'view.js', 'cloud.js', 'app.js', 'manifest.webmanifest', 'icon-192.png'];
+var CACHE = 'spendly-v9';
+var FILES = ['./', 'index.html', 'style.css', 'preact.min.js', 'app.js', 'manifest.webmanifest', 'icon.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }));
