@@ -49,6 +49,13 @@ python -m pytest
 
 ## Deploy
 
+Pushing to `main` deploys automatically:
+
+- Web app: GitHub Pages
+- API: Cloud Build trigger → Cloud Run
+
+Manual deploy (if needed):
+
 ```
 gcloud run deploy spendly --source . --region asia-northeast3 --allow-unauthenticated --min-instances 0 --max-instances 1 --memory 512Mi
 ```
