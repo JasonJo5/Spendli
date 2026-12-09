@@ -895,7 +895,7 @@ class Spendly extends Screen {
       
       periodLbl: '1 – ' + dim + ' ' + this.mAbbr(ym), 
       
-      remFmt: this.won(Math.max(0, left)), remColor: over ? '#f2675c' : '#ececef', daysLeft: daysLeft,
+      remFmt: this.won(Math.abs(left)), remWord: over ? 'over budget' : T.leftLbl, remColor: over ? '#f2675c' : '#ececef', daysLeft: daysLeft,
       
       openSearch: function () { self.setState({ tab: 'history', searchOpen: true, search: '', filter: 'all', day: null }); },
       

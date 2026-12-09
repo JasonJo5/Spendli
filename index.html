@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <div class="statusbar" aria-hidden="true"></div>
@@ -45,7 +45,7 @@
 <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 13px; color: #8e8e96">{{periodLbl}}</span><span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: {{statusColor}}"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{statusColor}}"></span>{{statusLbl}}</span></div>
 <div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap"><b style="font-size: 32px; line-height: 1.1; letter-spacing: -0.03em">{{totalCount}}</b><span style="font-size: 13px; color: #8e8e96">{{ofBudget}}</span></div>
 <div role="img" aria-label="{{budgetAria}}" style="position: relative; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.08)"><div class="grow" style="height: 8px; border-radius: 4px; width: {{barPct}}%; background: {{statusColor}}"></div><sc-if value="{{todayOn}}"><span aria-hidden="true" style="position: absolute; top: -3px; left: {{paceMark}}%; width: 2px; height: 14px; border-radius: 1px; background: #ececef; opacity: 0.6"></span></sc-if></div>
-<div style="display: flex; justify-content: space-between; font-size: 12px; color: #8e8e96"><span><b style="color: {{remColor}}; font-weight: 600">{{remFmt}}</b> {{t.leftLbl}}</span><sc-if value="{{todayOn}}"><span>{{daysLeft}} {{t.daysLbl}}</span></sc-if></div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #8e8e96"><span><b style="color: {{remColor}}; font-weight: 600">{{remFmt}}</b> {{remWord}}</span><sc-if value="{{todayOn}}"><span>{{daysLeft}} {{t.daysLbl}}</span></sc-if></div>
 <sc-if value="{{todayOn}}"><div style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid #2c2c34; font-size: 13px"><span style="color: #8e8e96">{{t.dailyAllow}}</span><b style="color: {{todayColor}}; font-weight: 600">{{todayLeft}}</b></div></sc-if>
 </section>
 
@@ -675,6 +675,6 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
