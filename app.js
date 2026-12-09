@@ -340,7 +340,7 @@ class Spendly extends Screen {
   }
   // CSV export
   exportCsv() {
-    var self = this, ym = this.state.month, name = 'spendly-' + ym + '.csv';
+    var self = this, ym = this.state.month, name = 'spendly-report-' + ym + '.csv';
     if (Cloud.user) {
       Cloud.csv(ym).then(function (blob) { self.shareFile(blob, name); }, function (err) { self.showToast(Cloud.errorText(err)); });
       return;

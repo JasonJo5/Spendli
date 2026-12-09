@@ -168,16 +168,54 @@ def summary():
 @login_required
 def export_csv():
     ym = checks.month(request.args.get("month") or today().strftime("%Y-%m"))
-    rows = sorted((e for e in store.load(g.uid).get("expenses", []) if e.get("date", "").startswith(ym)),
-                  key=lambda e: e["date"])
+    data = store.load(g.uid)
+    expenses = data.get("expenses", [])
     out = io.StringIO()
-    writer = csv.writer(out)
-    writer.writerow(["Date", "Category", "Note", "Amount (KRW)", "Source", "Counted"])
+    w = csv.writer(out)
+
+    def status(left):
+        return ("Under budget", left) if left >= 0 else ("Over budget", -left)
+
+    def name(ym):
+        return datetime.strptime(ym, "%Y-%m").strftime("%B %Y")
+
+    # Report header
+    info = month_summary(data, ym)
+    label, diff = status(info["left"])
+    w.writerow(["Spendly expense report"])
+    w.writerow(["Month", name(ym)])
+    w.writerow(["Monthly budget (KRW)", info["budget"]])
+    w.writerow(["Total spent (KRW)", info["total"]])
+    w.writerow(["Status", label])
+    w.writerow(["Left (KRW)" if label == "Under budget" else "Over by (KRW)", diff])
+    w.writerow(["Daily average (KRW)", info["dailyAvg"]])
+    w.writerow(["Number of expenses", info["count"]])
+    w.writerow([])
+
+    # Spending by category
+    w.writerow(["By category", "Amount (KRW)", "Share"])
+    for cat, amount in info["byCategory"].items():
+        share = round(amount / info["total"] * 100) if info["total"] else 0
+        w.writerow([checks.CATEGORY_NAMES.get(cat, cat), amount, f"{share}%"])
+    w.writerow([])
+
+    # Total per month
+    months = sorted({e.get("date", "")[:7] for e in expenses if e.get("date")}, reverse=True)[:12]
+    w.writerow(["Month", "Total spent (KRW)", "Budget (KRW)", "Status", "Left / over by (KRW)"])
+    for m in months:
+        s = month_summary(data, m)
+        label_m, diff_m = status(s["left"])
+        w.writerow([name(m), s["total"], s["budget"], label_m, diff_m])
+    w.writerow([])
+
+    # All expenses this month
+    rows = sorted((e for e in expenses if e.get("date", "").startswith(ym)), key=lambda e: e["date"])
+    w.writerow(["Date", "Category", "Note", "Amount (KRW)", "Source", "Counted"])
     for e in rows:
-        writer.writerow([e["date"], checks.CATEGORY_NAMES.get(e["cat"], e["cat"]), e.get("note", ""),
-                         e["amount"], e.get("via", ""), "no" if e.get("excluded") else "yes"])
-    return Response("﻿" + out.getvalue(), mimetype="text/csv",
-                    headers={"Content-Disposition": f'attachment; filename="spendly-{ym}.csv"'})
+        w.writerow([e["date"], checks.CATEGORY_NAMES.get(e["cat"], e["cat"]), e.get("note", ""),
+                    e["amount"], e.get("via") or "Manual", "no" if e.get("excluded") else "yes"])
+    return Response("\ufeff" + out.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="spendly-report-{ym}.csv"'})
 
 
 @app.post("/api/parse")

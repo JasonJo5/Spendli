@@ -130,3 +130,9 @@ def test_delete_account(client):
     client.get("/api/data", headers=AUTH)
     assert client.delete("/api/data", headers=AUTH).status_code == 200
     assert "u1" not in fake.users
+
+
+def test_export_report(client):
+    client.post("/api/expenses", json={"amount": 700000, "cat": "shopping"}, headers=AUTH)
+    report = client.get("/api/export", headers=AUTH).get_data(as_text=True)
+    assert "Spendly expense report" in report and "Over budget" in report and "Over by (KRW)" in report
