@@ -438,7 +438,7 @@ class Spendly extends Screen {
     // Profile options
     var AV_COL = ['linear-gradient(155deg, #1a47a8, #0e7d7a)', 'linear-gradient(155deg, #3182F6, #6a5cff)', 'linear-gradient(155deg, #f2675c, #f5a524)', 'linear-gradient(155deg, #2fb67c, #0e7d7a)', 'linear-gradient(155deg, #8e5cf6, #d454a8)'];
     var AV_EMO = ['😀', '😎', '🐱', '🦊', '🐼'];
-    var avLook = function (a, nm) { a = a || { k: 'c', c: 0 }; return { bg: a.k === 'c' ? AV_COL[a.c] : a.k === 'e' ? '#2c2c34' : '#202027', txt: a.k === 'e' ? a.e : a.k === 'p' ? '' : ((nm || '?').trim().charAt(0).toUpperCase() || '?') }; };
+    var avLook = function (a, nm) { a = a || { k: 'c', c: 0 }; return { bg: a.k === 'c' ? AV_COL[a.c] : a.k === 'e' ? '#2c2c34' : '#18181b', txt: a.k === 'e' ? a.e : a.k === 'p' ? '' : ((nm || '?').trim().charAt(0).toUpperCase() || '?') }; };
     var COUNTRIES = [
       ['KR', '🇰🇷', 'South Korea', '대한민국', 'Korea Selatan', '韩国'], ['ID', '🇮🇩', 'Indonesia', '인도네시아', 'Indonesia', '印度尼西亚'],
       ['CN', '🇨🇳', 'China', '중국', 'Tiongkok', '中国'], ['JP', '🇯🇵', 'Japan', '일본', 'Jepang', '日本'],
@@ -602,18 +602,18 @@ class Spendly extends Screen {
     var defs = this.shortcutDefs();
     var shortcuts = defs.map(function (s) {
       var done = !!st.scDone[s.id];
-      return { title: s.title, short: s.short, icon: s.icon, color: s.color, status: done ? 'On' : 'Set up', statusColor: done ? '#3dbe8b' : '#FFFFFF', statusBg: done ? 'rgba(61,190,139,0.14)' : '#3182F6', open: function () { self.setState({ sheet: 'shortcut', scId: s.id }); } };
+      return { title: s.title, short: s.short, icon: s.icon, color: s.color, status: done ? 'On' : 'Set up', statusColor: done ? '#3dbe8b' : '#5b9bff', statusBg: done ? 'rgba(61,190,139,0.14)' : '#222b3f', open: function () { self.setState({ sheet: 'shortcut', scId: s.id }); } };
     });
     var cur = defs.filter(function (s) { return s.id === st.scId; })[0] || defs[0];
     var sc = { title: cur.title, icon: cur.icon, color: cur.color, what: cur.what, trigger: cur.trigger, endpoint: cur.endpoint, note: cur.note, hasNote: !!cur.note, steps: cur.steps.map(function (t, i) { return { n: String(i + 1), text: t }; }) };
     var langs = [['en', 'English', 'EN', 'En', 'English'], ['ko', '한국어', 'KO', '한', 'Korean'], ['id', 'Bahasa Indonesia', 'ID', 'Id', 'Indonesian'], ['zh', '中文', 'ZH', '中', 'Chinese (Simplified)']].map(function (x) {
       var on = L === x[0];
-      return { code: x[0], label: x[1], check: on ? '✓' : '', obBg: on ? '#232b36' : '#202027', obBd: on ? '#3182F6' : '#2c2c34', pressed: on ? 'true' : 'false', tile: x[3], tileFs: 16, tileBg: on ? '#3182F6' : '#33333b', tileFg: '#FFFFFF', sub2: x[4], rowBg: on ? 'rgba(49,130,246,0.12)' : 'transparent', chkBg: on ? '#3182F6' : 'transparent', chkBd: on ? '#3182F6' : '#4a4a52', chkScale: on ? 1 : 0.9, chkOp: on ? 1 : 0, pick: function () { self.setState({ lang: x[0] }); } };
+      return { code: x[0], label: x[1], check: on ? '✓' : '', obBg: on ? '#232b36' : '#18181b', obBd: on ? '#3182F6' : '#2c2c34', pressed: on ? 'true' : 'false', tile: x[3], tileFs: 16, tileBg: on ? '#3182F6' : '#33333b', tileFg: '#FFFFFF', sub2: x[4], rowBg: on ? 'rgba(49,130,246,0.12)' : 'transparent', chkBg: on ? '#3182F6' : 'transparent', chkBd: on ? '#3182F6' : '#4a4a52', chkScale: on ? 1 : 0.9, chkOp: on ? 1 : 0, pick: function () { self.setState({ lang: x[0] }); } };
     });
     var fxs = this.fx();
     var curs = ['KRW', 'IDR', 'CNY', 'USD'].map(function (k) {
       var on = st.cur === k;
-      return { code: k, sym: fxs[k].pre.trim(), aria: fxs[k].name, check: on ? '✓' : '', obBg: on ? '#13223f' : '#202027', obBd: on ? '#3182F6' : '#2c2c34', pressed: on ? 'true' : 'false', label: k + ' · ' + fxs[k].pre.trim(), sub2: fxs[k].name + (k === 'KRW' ? '' : ' · ' + self.won(10000, k) + ' = ₩10,000'), tile: fxs[k].pre.trim(), tileFs: fxs[k].pre.trim().length > 1 ? 15 : 19, tileBg: on ? '#3182F6' : '#33333b', tileFg: '#FFFFFF', rowBg: on ? 'rgba(49,130,246,0.12)' : 'transparent', chkBg: on ? '#3182F6' : 'transparent', chkBd: on ? '#3182F6' : '#4a4a52', chkScale: on ? 1 : 0.9, chkOp: on ? 1 : 0, pick: function () { self.setState({ cur: k }); } };
+      return { code: k, sym: fxs[k].pre.trim(), aria: fxs[k].name, check: on ? '✓' : '', obBg: on ? '#13223f' : '#18181b', obBd: on ? '#3182F6' : '#2c2c34', pressed: on ? 'true' : 'false', label: k + ' · ' + fxs[k].pre.trim(), sub2: fxs[k].name + (k === 'KRW' ? '' : ' · ' + self.won(10000, k) + ' = ₩10,000'), tile: fxs[k].pre.trim(), tileFs: fxs[k].pre.trim().length > 1 ? 15 : 19, tileBg: on ? '#3182F6' : '#33333b', tileFg: '#FFFFFF', rowBg: on ? 'rgba(49,130,246,0.12)' : 'transparent', chkBg: on ? '#3182F6' : 'transparent', chkBd: on ? '#3182F6' : '#4a4a52', chkScale: on ? 1 : 0.9, chkOp: on ? 1 : 0, pick: function () { self.setState({ cur: k }); } };
     });
 
     var f = st.form, err = st.errors, red = '#f2675c';
@@ -765,7 +765,7 @@ class Spendly extends Screen {
       avOpts: AV_COL.map(function (c, i) { return { k: 'c', c: i }; }).concat(AV_EMO.map(function (e) { return { k: 'e', e: e, c: 0 }; })).map(function (o) {
         var cur = st.pAv || st.av, on = cur.k === o.k && (o.k === 'c' ? cur.c === o.c : cur.e === o.e);
         return { bg: o.k === 'c' ? AV_COL[o.c] : '#2c2c34', txt: o.k === 'c' ? avLook(o, st.pName).txt : o.e, label: o.k === 'c' ? 'Colour ' + (o.c + 1) : o.e, on: on ? 'true' : 'false',
-          ring: on ? '0 0 0 2px #202027, 0 0 0 4px #3182F6' : 'none', pick: function () { self.setState({ pAv: o }); } };
+          ring: on ? '0 0 0 2px #18181b, 0 0 0 4px #3182F6' : 'none', pick: function () { self.setState({ pAv: o }); } };
       }),
       onPhoto: function (ev) {
         var f = ev.target.files && ev.target.files[0]; if (!f) return;
@@ -788,7 +788,7 @@ class Spendly extends Screen {
       onPJob: function (ev) { self.setState({ pJob: ev.target.value }); },
       countryOpts: COUNTRIES.map(function (c) { return { code: c[0], label: c[1] + '  ' + c[2 + li], on: st.pCountry === c[0] }; }),
       jobOpts: JOBS.map(function (j) { return { code: j[0], label: j[1 + li], on: st.pJob === j[0] }; }),
-      genderOpts: GENDERS.map(function (g) { var on = st.pGender === g[0]; return { label: g[1 + li], on: on ? 'true' : 'false', bd: on ? '#3182F6' : '#2c2c34', bg: on ? 'rgba(49,130,246,0.16)' : '#202027', fg: on ? '#ececef' : '#8e8e96', pick: function () { self.setState({ pGender: g[0] }); } }; }),
+      genderOpts: GENDERS.map(function (g) { var on = st.pGender === g[0]; return { label: g[1 + li], on: on ? 'true' : 'false', bd: on ? '#3182F6' : '#2c2c34', bg: on ? 'rgba(49,130,246,0.16)' : '#18181b', fg: on ? '#ececef' : '#8e8e96', pick: function () { self.setState({ pGender: g[0] }); } }; }),
       userMeta: (function () {
         var c = COUNTRIES.filter(function (x) { return x[0] === st.country; })[0], j = JOBS.filter(function (x) { return x[0] === st.job; })[0], out = [];
         if (c) out.push(c[1] + ' ' + c[2 + li]);
@@ -944,7 +944,7 @@ class Spendly extends Screen {
       shortcuts: shortcuts, sc: sc, scDoneLabel: st.scDone[cur.id] ? 'Turn off in Spendly' : 'I’ve set it up',
       getShortcut: function () { self.showToast('In the real app this opens the iCloud link for “' + cur.title + '”'); },
       toggleShortcutDone: function () { var d2 = Object.assign({}, self.state.scDone); d2[cur.id] = !d2[cur.id]; self.animClose({ scDone: d2 }); self.showToast(d2[cur.id] ? cur.title + ' — on' : cur.title + ' — off'); },
-      installStatus: st.installed ? 'Done' : 'How to', installColor: st.installed ? '#3dbe8b' : '#FFFFFF', installBg: st.installed ? 'rgba(61,190,139,0.14)' : '#3182F6',
+      installStatus: st.installed ? 'Done' : 'How to', installColor: st.installed ? '#3dbe8b' : '#5b9bff', installBg: st.installed ? 'rgba(61,190,139,0.14)' : '#222b3f',
       openInstall: function () { self.setState({ sheet: 'install' }); },
       installSteps: [{ n: '1', text: 'Open Spendly in Safari.' }, { n: '2', text: 'Tap the Share button.' }, { n: '3', text: 'Scroll and tap “Add to Home Screen”.' }, { n: '4', text: 'Tap Add. Open Spendly from its new icon.' }],
       installBtn: st.installed ? 'Done' : 'I’ve added it',
