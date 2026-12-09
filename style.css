@@ -1,8 +1,8 @@
 /* Base */
 :root { --bar: 0px; --top: calc(var(--bar) + 20px); }
-.statusbar { position: fixed; top: 0; left: 0; right: 0; height: var(--bar); background: #17171c; z-index: 50; pointer-events: none; }
-.statusbar::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 18px; background: linear-gradient(#17171c, rgba(23, 23, 28, 0)); }
-html, body { margin: 0; background: #17171c; overflow: hidden; overscroll-behavior: none; }
+.statusbar { position: fixed; top: 0; left: 0; right: 0; height: var(--bar); background: #000000; z-index: 50; pointer-events: none; }
+.statusbar::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 18px; background: linear-gradient(#000000, rgba(0, 0, 0, 0)); }
+html, body { margin: 0; background: #000000; overflow: hidden; overscroll-behavior: none; }
 body { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
 #app { position: relative; width: 100%; height: 100vh; display: flex; justify-content: center; }
 button, input, select, textarea { font-family: inherit; }
@@ -10,7 +10,7 @@ button, input, select, textarea { font-family: inherit; }
 /* App */
 b,strong{font-weight:600}
 h1,h2{font-weight:600}
-body{margin:0;background:#17171c}
+body{margin:0;background:#000000}
 a{color:#4D9BFF}a:hover{color:#9dbcff}
 input:focus,textarea:focus,button:focus-visible{outline:2px solid #4D9BFF;outline-offset:2px}
 button{font-family:inherit;-webkit-tap-highlight-color:transparent}
