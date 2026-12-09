@@ -1,6 +1,7 @@
 // Local storage
 
 var STORE_KEY = 'spendly-v1';
+var SHORTCUT_LINK = 'https://www.icloud.com/shortcuts/f3bd1e789aa74ee0a8b2d5e833e209f4';
 var SAVED_KEYS = ['expenses', 'budget', 'name', 'email', 'loggedIn', 'lang', 'cur', 'alerts', 'installed', 'scDone',
   'favs', 'recurring', 'limits', 'av', 'country', 'birth', 'gender', 'job', 'shortcutKey'];
 
@@ -949,6 +950,11 @@ class Spendly extends Screen {
       installBtn: st.installed ? 'Done' : 'I’ve added it',
       markInstalled: function () { self.animClose({ installed: true }); self.showToast('Spendly is on your Home Screen'); },
       copyKey: function () { self.copyText(Cloud.user ? Cloud.shortcutUrl() : '', 'Shortcut URL copied'); },
+      getShortcut: function () {
+        if (!Cloud.user || !self.state.shortcutKey) return self.showToast('Log in first');
+        var go = function () { window.location.href = SHORTCUT_LINK; };
+        if (navigator.clipboard) navigator.clipboard.writeText(self.state.shortcutKey).then(go, go); else go();
+      },
       copyBody: function () { self.copyText(Cloud.user ? self.state.shortcutKey : '', 'Shortcut key copied'); },
       budgetP: ((st.budget - 100000) / 19000).toFixed(3), budgetF: ((st.budget - 100000) / 1900000).toFixed(4),
       slDown: function (ev) {
