@@ -17,7 +17,7 @@ import store
 app = Flask(__name__, static_folder=None)
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEOUL = ZoneInfo("Asia/Seoul")
-WEB_FILES = {"index.html", "style.css", "app.js", "preact.min.js", "sw.js", "manifest.webmanifest", "icon.png"}
+WEB_FILES = {"index.html", "style.css", "app.js", "sw.js", "manifest.webmanifest", "icon.png"}
 ALLOWED_ORIGINS = {"https://jasonjo5.github.io", "http://localhost:8000"}
 
 logging.basicConfig(level=logging.INFO)

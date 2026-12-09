@@ -73,12 +73,14 @@ var Cloud = {
   }
 };
 
-// Template renderer
+// Template renderer (no library)
 
 (function () {
-  var h = preact.h;
   var TEXT_INPUTS = { text: 1, email: 1, password: 1, search: 1, tel: 1, number: 1, date: 1, url: 1 };
+  var SVG = 'http://www.w3.org/2000/svg';
+  var PROPS = { value: 1, checked: 1, selected: 1, disabled: 1 };
 
+  // Read {{name}} from data
   function lookup(scope, path) {
     var parts = path.trim().split('.');
     var v = scope;
@@ -113,19 +115,17 @@ var Cloud = {
     var out = {};
     var tag = el.tagName.toLowerCase();
     for (var i = 0; i < el.attributes.length; i++) {
-      var a = el.attributes[i];
-      var name = a.name;
-      var val = fill(a.value, scope);
+      var name = el.attributes[i].name;
+      var val = fill(el.attributes[i].value, scope);
       if (name === 'onchange' && (tag === 'textarea' || (tag === 'input' && TEXT_INPUTS[fill(el.getAttribute('type') || 'text', scope)]))) name = 'oninput';
-      if (name === 'class') name = 'className';
-      if (name === 'for') name = 'htmlFor';
       if (name.indexOf('on') === 0 && typeof val !== 'function') continue;
-      if ((name === 'disabled' || name === 'selected' || name === 'checked') && typeof val === 'string') val = val === 'true';
+      if (PROPS[name] && typeof val === 'string' && name !== 'value') val = val === 'true';
       out[name] = val;
     }
     return out;
   }
 
+  // Template → list of { tag, props, kids } or text
   function build(nodes, scope) {
     var out = [];
     for (var i = 0; i < nodes.length; i++) {
@@ -137,7 +137,6 @@ var Cloud = {
       }
       if (n.nodeType !== 1) continue;
       var tag = n.tagName.toLowerCase();
-
       if (tag === 'sc-if') {
         if (fill(n.getAttribute('value'), scope)) out.push.apply(out, build(n.childNodes, scope));
         continue;
@@ -148,39 +147,101 @@ var Cloud = {
         for (var j = 0; j < list.length; j++) out.push.apply(out, build(n.childNodes, child(scope, as, list[j])));
         continue;
       }
-
       var p = props(n, scope);
-      // select options
       if (tag === 'select' && p.options) {
         var opts = p.options;
         delete p.options;
-        out.push(h('select', p, opts.map(function (o) { return h('option', { value: o.code, selected: !!o.on }, o.label); })));
+        out.push({ tag: 'select', props: p, kids: opts.map(function (o) { return { tag: 'option', props: { value: o.code, selected: !!o.on }, kids: [o.label] }; }) });
         continue;
       }
-      out.push(h(tag, p, build(n.content ? n.content.childNodes : n.childNodes, scope)));
+      out.push({ tag: tag, props: p, kids: build(n.childNodes, scope) });
     }
     return out;
   }
 
+  // Events: one listener per type, handler swapped on update
+  function listen(e) { var f = this._on[e.type]; if (f) f.call(this, e); }
+
+  function setProp(el, name, val, old) {
+    if (name.indexOf('on') === 0) {
+      var type = name.slice(2);
+      el._on = el._on || {};
+      if (!el._on[type] && val) el.addEventListener(type, listen);
+      el._on[type] = val;
+    } else if (name === 'style') {
+      if (el.style.cssText !== val) el.style.cssText = val || '';
+    } else if (PROPS[name] && name in el) {
+      var want = name === 'value' ? (val == null ? '' : String(val)) : !!val;
+      if (el[name] !== want) el[name] = want;
+    } else if (val == null || val === false) {
+      el.removeAttribute(name);
+    } else if (val !== old) {
+      el.setAttribute(name, val === true ? '' : val);
+    }
+  }
+
+  function create(v, svg) {
+    if (typeof v === 'string') return document.createTextNode(v);
+    svg = svg || v.tag === 'svg';
+    var el = svg ? document.createElementNS(SVG, v.tag) : document.createElement(v.tag);
+    for (var k in v.props) setProp(el, k, v.props[k]);
+    v.kids.forEach(function (c) { el.appendChild(create(c, svg)); });
+    el._v = v;
+    return el;
+  }
+
+  function patch(parent, el, v, svg) {
+    var isText = typeof v === 'string';
+    if (!el) return parent.appendChild(create(v, svg));
+    if (isText) {
+      if (el.nodeType !== 3) return parent.replaceChild(create(v), el);
+      if (el.nodeValue !== v) el.nodeValue = v;
+      return el;
+    }
+    if (el.nodeType !== 1 || !el._v || el._v.tag !== v.tag) return parent.replaceChild(create(v, svg), el);
+    svg = svg || v.tag === 'svg';
+    var old = el._v.props;
+    for (var k in old) if (!(k in v.props)) setProp(el, k, null, old[k]);
+    for (k in v.props) setProp(el, k, v.props[k], old[k]);
+    patchKids(el, v.kids, svg);
+    el._v = v;
+    return el;
+  }
+
+  function patchKids(el, kids, svg) {
+    for (var i = 0; i < kids.length; i++) patch(el, el.childNodes[i], kids[i], svg);
+    while (el.childNodes.length > kids.length) el.removeChild(el.lastChild);
+  }
+
   // Base screen
   function Screen(props) {
-    preact.Component.call(this, props);
+    this.props = props || {};
+    this.state = {};
   }
-  Screen.prototype = Object.create(preact.Component.prototype);
-  Screen.prototype.constructor = Screen;
 
   Screen.prototype.setState = function (patch) {
     if (typeof patch === 'function') patch = patch(this.state);
-    var next = Object.assign({}, this.state, patch);
-    this.state = next;
+    this.state = Object.assign({}, this.state, patch);
     if (this.onSave) this.onSave();
-    preact.Component.prototype.setState.call(this, next);
+    var self = this;
+    if (!this._queued) {
+      this._queued = true;
+      Promise.resolve().then(function () { self._queued = false; self.draw(); });
+    }
   };
 
-  Screen.prototype.render = function () {
+  Screen.prototype.draw = function () {
     if (!Screen.ui) Screen.ui = document.getElementById('ui').content.childNodes;
-    var nodes = build(Screen.ui, this.renderVals());
-    return nodes.length === 1 ? nodes[0] : h(preact.Fragment, null, nodes);
+    patchKids(this.root, build(Screen.ui, this.renderVals()));
+    if (this.mounted) { if (this.componentDidUpdate) this.componentDidUpdate(); }
+    else { this.mounted = true; if (this.componentDidMount) this.componentDidMount(); }
+  };
+
+  Screen.mount = function (Cls, root) {
+    var s = new Cls({});
+    s.root = root;
+    s.draw();
+    return s;
   };
 
   window.Screen = Screen;
@@ -1202,7 +1263,7 @@ fitScreen();
 window.addEventListener('resize', fitScreen);
 window.addEventListener('orientationchange', function () { setTimeout(fitScreen, 300); });
 
-preact.render(preact.h(Spendly, {}), document.getElementById('app'));
+Screen.mount(Spendly, document.getElementById('app'));
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js'); });

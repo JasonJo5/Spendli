@@ -32,7 +32,6 @@ Login uses Firebase Authentication.
 | test_api.py | Tests |
 | billing/main.py | Cloud Function that turns off billing when the budget is reached |
 | index.html, style.css, app.js | Web app |
-| preact.min.js | Small UI library |
 
 ## Run locally
 
